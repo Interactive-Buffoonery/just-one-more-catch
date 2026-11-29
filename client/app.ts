@@ -411,7 +411,7 @@ function render() {
   root.querySelector(".dock > .huntbar")?.remove();
   if (bar) $("#tabs").insertAdjacentHTML("beforebegin", bar);
   renderToast();
-  if (ui.sheet?.kind?.startsWith("pk") && (!PK || ui.sheet.runId !== run?.id) && $("#sheet").open) $("#sheet").close();
+  closeStalePkSheet();
   if (
     (typeof ui.sheet === "number" ||
       ["custom", "pkmon", "pkhabitat"].includes(ui.sheet?.kind)) &&
@@ -1059,7 +1059,7 @@ async function onClick(e: MouseEvent) {
     const best = (r.pk!.best as Record<string, Set<number>>)[ui.pk.dex];
     best.has(+d.pkbest) ? best.delete(+d.pkbest) : best.add(+d.pkbest);
   } else if (d.pkhab || d.pkarea) {
-    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "", q: "", filter: d.pkd ? "all" : ui.pk.filter };
+    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "", q: d.pkd ? "" : ui.pk.q, filter: d.pkd ? "all" : ui.pk.filter };
     $("#sheet").close();
   } else if (d.pkclear) {
     ui.pk = { ...ui.pk, hab: "", area: "" };
@@ -1230,6 +1230,10 @@ function closeImport() {
     pendingRun = null;
   }
 }
+const closeStalePkSheet = () => {
+  if (ui.sheet?.kind?.startsWith("pk") && (!PK || ui.sheet.runId !== run?.id) && $("#sheet").open) $("#sheet").close();
+};
+
 function syncRuns() {
   if (bridge.avatar === ui.avatar) ui.avatar = undefined;
   const rows = bridge.runs;
@@ -1532,6 +1536,7 @@ export function update(b: Bridge) {
   }
   if (b.auth.isAuthenticated && ["signin", "pair"].includes(ui.sheet?.kind))
     $("#sheet").close();
+  closeStalePkSheet();
   if (!$("#sheet").open) render();
   checkPairCode();
 }
