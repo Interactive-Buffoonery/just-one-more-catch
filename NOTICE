@@ -27,3 +27,6 @@ Third-party components:
 - public/sprites/pokopia/ and public/covers/pokopia.jpg: shrunk from the
   PokopiAPI image CDN (https://github.com/QuesoCaliente/pokopiapi), with
   Sableye, Mime Jr., Mr. Mime and Gholdengo from PokeAPI/sprites.
+- public/pokopia/habitats/: shrunk from the Pokopia Wiki site
+  (https://justatom.github.io/pokopia-wiki/), MIT.
+  See data/pokopia/LICENSE-wiki.

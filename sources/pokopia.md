@@ -25,8 +25,6 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
   [Basin](https://www.serebii.net/pokemonpokopia/basinpokedex.shtml) and
   [Event](https://www.serebii.net/pokemonpokopia/eventpokedex.shtml) indices.
   Blank rarity cells are unknown. A repeated “Common” cell is stored once.
-  Picture URLs use the filenames in its
-  [Habitat Dex](https://www.serebii.net/pokemonpokopia/habitats.shtml).
 - The supplied November 28 location and live API files and the November 29
   item snapshot were research inputs. The offline build uses the curated
   area names and the recipe aliases recorded below.
@@ -46,6 +44,13 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
 - `public/covers/pokopia.jpg` (5,631 bytes) is the PokopiAPI Ditto picture on
   a plain background. Our sources have no box art, and Ditto is the player
   character.
+- `public/pokopia/habitats/` holds 252 habitat pictures from the
+  [Pokopia Wiki site](https://justatom.github.io/pokopia-wiki/),
+  shrunk to 300px WebP (1,525,442 bytes in all). The generator links each
+  habitat to its file when one exists.
+- Event habitats #008–012 have no picture yet, because neither Pokopia Wiki
+  nor PokopiAPI has one. Their sheets show no picture until a source adds
+  them.
 - To fetch them again, run `uv run scripts/fetch_pokopia_art.py`.
 
 ### Metadata and numbering
