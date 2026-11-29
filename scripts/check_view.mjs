@@ -54,7 +54,7 @@ for (const destination of ["stay", "dashboard", "fresh-import"]) {
     loadShareStatuses() {}, isGuest: () => false, URL, URLSearchParams, IMPORT_PATH, PATHS, SETTINGS: ["settings", "devices"], APP_PATHS: ["/", ...Object.values(PATHS)], shownTab: "import", loadDevices() {},
     guestObserver: undefined,
     location, ui, bridge, raw: bridge,
-    run: old, opening: null, pendingImport: false, saveImport: importer,
+    run: old, PK: null, opening: null, pendingImport: false, saveImport: importer,
     importPage: {contains: () => false}, document: {activeElement: null},
     history: {pushState: move, replaceState: move},
     root: {classList: {toggle() {}}, querySelector: () => null}, $: () => element,
@@ -154,11 +154,11 @@ assert.equal(guestRoute, "journey");
 console.log("guest journey ok");
 const tabs = runInNewContext(stripTypeScriptTypes(app.slice(app.indexOf("const tabButtons"), app.indexOf("const VIEWS"))) + "\ntabButtons(true)", {
   LOCKED: {journey: true, boxes: true}, TABS: [["journey", "Journey"], ["boxes", "Boxes"]], TAB_ICONS: {journey: "<svg></svg>"},
-  run: {view: "dexonly"}, ui: {tab: "journey"}, isGuest: () => true,
+  run: {view: "dexonly"}, PK: null, ui: {tab: "journey"}, isGuest: () => true,
 });
 assert(tabs.includes('aria-label="Journey, sign in required"') && tabs.includes('class="tlock"'));
 const topTabs = runInNewContext(stripTypeScriptTypes(app.slice(app.indexOf("const tabButtons"), app.indexOf("const VIEWS"))) + "\ntabButtons(false)", {
-  LOCKED: {journey: true}, TABS: [["journey", "Journey"]], TAB_ICONS: {}, run: null, ui: {}, isGuest: () => true,
+  LOCKED: {journey: true}, TABS: [["journey", "Journey"]], TAB_ICONS: {}, run: null, PK: null, ui: {}, isGuest: () => true,
 });
 assert(topTabs.includes('class="tlock-top"'));
 const dex = readFileSync(new URL("../client/views/dex.ts", import.meta.url), "utf8");
@@ -177,7 +177,7 @@ assert.equal(runInNewContext(app.slice(app.indexOf("function tabFromUrl()"), app
   URLSearchParams, IMPORT_PATH, PATHS, location: {pathname: "/boxes/", search: ""}, run: null, VIEWS: {boxes: true}, isGuest: () => true,
 }), "boxes");
 const signedTabs = runInNewContext(stripTypeScriptTypes(app.slice(app.indexOf("const tabButtons"), app.indexOf("const VIEWS"))) + "\ntabButtons(true)", {
-  LOCKED: {journey: true, boxes: true}, TABS: [["journey", "Journey"], ["boxes", "Boxes"]], TAB_ICONS: {}, run: null, ui: {}, isGuest: () => false,
+  LOCKED: {journey: true, boxes: true}, TABS: [["journey", "Journey"], ["boxes", "Boxes"]], TAB_ICONS: {}, run: null, PK: null, ui: {}, isGuest: () => false,
 });
 assert(!signedTabs.includes('tlock') && !signedTabs.includes('sign in required'));
 

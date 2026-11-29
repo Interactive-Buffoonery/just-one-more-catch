@@ -36,6 +36,7 @@ import {
   verOf,
   ymd,
   isGuest,
+  PK,
 } from "./game";
 import { guestRows, moveGuestAvatar, moveGuestRuns, withGuest } from "./guest";
 import { SETTINGS_ICON, TAB_ICONS } from "./parts";
@@ -43,6 +44,7 @@ import { Bridge, PairingHandle, PairingLookup, RunRow } from "./types";
 import { Devices, fillApprove, pairBody, pairErrorText, pairLetters, showCode, ttl } from "./views/devices";
 import { Boxes, fillBoxSheet, fillMonSheet, saveMon, updateMonSprite } from "./views/boxes";
 import { DEX_SIZES, Dex, dexGrid, fillSpecies, resetDexCache } from "./views/dex";
+import { fillPkAreas, fillPkHabitats, filterPkHabitats, pkGrid, PokopiaDex, togglePokopia } from "./views/pokopia";
 import { fillClock, fillCustom, fillOtherPlaces, Journey, untick } from "./views/journey";
 import {
   confirmGame,
@@ -101,7 +103,8 @@ function useRun(row: RunRow, start = false, customize = false, ready?: () => voi
       render();
       ready?.();
       if (customize && run) {
-        $("#sheetbody").innerHTML = confirmGame(run.version, true);
+        if (PK) $("#sheet").close();
+        else $("#sheetbody").innerHTML = confirmGame(run.version, true);
       }
     },
     () => {
@@ -119,6 +122,8 @@ function fillSheet(s: any) {
     return;
   }
   if (s.kind === "otherplaces") return fillOtherPlaces();
+  if (s.kind === "pkhab") return fillPkHabitats();
+  if (s.kind === "pkarea") return fillPkAreas();
   if (s.kind === "journal") return fillJournal();
   if (s.kind === "journalnote") return fillJournalNote(s.id);
   if (s.kind === "hunt") return fillHunt(s);
@@ -210,7 +215,7 @@ function lockedView(tab: string) {
   return isGuest() ? `<div class="pv">${run ? `<div class="ghost" inert aria-hidden="true">${view()}</div>` : ""}<div class="over"><section class="card" aria-labelledby="${id}"><h2 class="lg" id="${id}">${label}</h2><p class="jl-why">${why}</p><button class="app-primary" data-signinsheet="1" data-k="signin-${tab}">Sign in</button></section></div></div>` : view();
 }
 const tabButtons = (icons: boolean) =>
-  TABS.filter(([t]) => t !== "journey" || isGuest() || run?.view !== "dexonly").map(([t, l]) => {
+  TABS.filter(([t]) => PK ? t !== "journey" && t !== "boxes" : t !== "journey" || isGuest() || run?.view !== "dexonly").map(([t, l]) => {
     const locked = isGuest() && LOCKED[t];
     const icon = icons ? (locked ? `<span class="tlock">${TAB_ICONS[t]}<i>${LOCK}</i></span>` : TAB_ICONS[t]) : "";
     return `<button data-tab="${t}" ${locked ? `aria-label="${l}, sign in required"` : ""} ${ui.tab === t ? `aria-current="page"` : ""}>${icon}<span>${l}</span>${!icons && locked ? `<i class="tlock-top">${LOCK}</i>` : ""}</button>`;
@@ -218,7 +223,7 @@ const tabButtons = (icons: boolean) =>
 const LOCK = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 014 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
 const VIEWS: Record<string, () => string> = {
   journey: Journey,
-  dex: Dex,
+  dex: () => (PK ? PokopiaDex() : Dex()),
   boxes: () => lockedView("boxes"),
   playthroughs: Runs,
   settings: Settings,
@@ -331,6 +336,7 @@ function render() {
   resetDexCache();
   if (ui.tab !== "playthroughs") dash.slot = undefined;
   if (ui.tab === "journey" && !isGuest() && run?.view === "dexonly") ui.tab = "dex";
+  if (PK && (ui.tab === "journey" || ui.tab === "boxes")) ui.tab = "dex";
   const a = bridge.auth,
     signedIn = a.isAuthenticated;
   if (signedIn) guestPrompted = guestNudge = false;
@@ -396,7 +402,7 @@ function render() {
       : `<div class="falert" role="note">Saved only in this browser<button data-signinsheet="1" data-k="signin-foot">Sign in</button></div>`;
   $("#toptabs").innerHTML = a.isLoading ? "" : tabButtons(false);
   $("#tabs").innerHTML = !a.isLoading
-    ? `<nav class="tabbar${!isGuest() && run?.view === "dexonly" ? " four" : ""}" aria-label="Sections">${tabButtons(true)}<button class="tab-settings" data-tab="settings" data-k="tab-settings"${here}>${SETTINGS_ICON}<span>Settings</span></button></nav>`
+    ? `<nav class="tabbar${PK ? " three" : !isGuest() && run?.view === "dexonly" ? " four" : ""}" aria-label="Sections">${tabButtons(true)}<button class="tab-settings" data-tab="settings" data-k="tab-settings"${here}>${SETTINGS_ICON}<span>Settings</span></button></nav>`
     : "";
   const bar = run && !loading ? huntBar() : "";
   root.querySelector(".dock > .huntbar")?.remove();
@@ -482,7 +488,7 @@ function hideToast() {
   ui.undo = null;
   renderToast();
   if (inToast && refreshed) focusCard(refreshed);
-  else if (inToast) ($(`[data-k="d${n}"]`) || $("#dexq"))?.focus();
+  else if (inToast) ($(`[data-k="d${n}"]`) || $("#dexq") || $("#pkq"))?.focus();
 }
 function focusCard(id: string) {
   const summary = $(`[data-refresh="${id}"]`)?.closest("details")?.querySelector("summary");
@@ -1024,7 +1030,24 @@ async function onClick(e: MouseEvent) {
     scheduleSave();
     return;
   }
-  if (d.toggle || d.catch) {
+  if (d.pktoggle) {
+    ui.undo = togglePokopia(+d.pktoggle);
+    $("#live").textContent = ui.undo.msg;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideToast, 5000);
+  } else if (d.pkdex) {
+    ui.pk = { ...ui.pk, dex: d.pkdex, hab: "", area: "" };
+  } else if (d.pkfilter) {
+    ui.pk.filter = d.pkfilter;
+    ui.pk.q = "";
+  } else if (d.pkhabs || d.pkareas) {
+    return openSheet({ kind: d.pkhabs ? "pkhab" : "pkarea", k: d.pkhabs ? "pk-hab" : "pk-area" });
+  } else if (d.pkhab || d.pkarea) {
+    ui.pk = { ...ui.pk, hab: d.pkhab || "", area: d.pkarea || "" };
+    $("#sheet").close();
+  } else if (d.pkclear) {
+    ui.pk = { ...ui.pk, hab: "", area: "" };
+  } else if (d.toggle || d.catch) {
     const n = +(d.toggle || (d.catch as string));
     toggleCaught(n);
     scheduleSave();
@@ -1032,7 +1055,8 @@ async function onClick(e: MouseEvent) {
   else if (d.unskip) r.skip.clear();
   else if (d.undo) {
     const u = ui.undo;
-    u.had ? r.caught.add(u.n) : r.caught.delete(u.n);
+    if (u.set) u.set(u.had);
+    else u.had ? r.caught.add(u.n) : r.caught.delete(u.n);
     if (u.monId) r.mons = r.mons.filter((m) => m.id !== u.monId || !!m.acquisition);
     ui.undo = null;
     $("#live").textContent = "Undone";
@@ -1124,6 +1148,7 @@ async function onClick(e: MouseEvent) {
   else if (d.bulk) {
     ui.bulk = !ui.bulk;
     if (ui.bulk) ui.filter = "all";
+    if (ui.bulk && PK) ui.pk.filter = "all";
   } else return;
   scheduleSave();
   render();
@@ -1347,6 +1372,12 @@ export function mount(el: HTMLElement, b: Bridge) {
       ($("#pairgo") as HTMLButtonElement).disabled = letters.length < 8;
       t.form?.parentElement?.querySelector("[role=alert]")?.remove();
       ui.pairError = undefined;
+      return;
+    }
+    if (t.id === "pkhab-q") return filterPkHabitats(t.value);
+    if (t.id === "pkq") {
+      ui.pk.q = t.value;
+      $("#dexgrid").innerHTML = pkGrid();
       return;
     }
     if (t.id !== "dexq") return;

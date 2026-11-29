@@ -6,6 +6,7 @@ import { GameData, Pack, VERSIONS } from "./packs";
 import { Bridge, Mon, Row, RunRow, Species } from "./types";
 import { Clock, gameNow, encounterTime } from "../shared/clock";
 import { VersionId } from "../shared/versions";
+import type { PokopiaData, PokopiaDex } from "./data/pokopia";
 
 export const TYPE: Record<string, string> = {
   normal: "#9a9a7c",
@@ -277,7 +278,16 @@ export type Run = {
   showLater: boolean;
   view: "journey" | "dex" | "dexonly";
   startView: "journey" | "dex";
+  // Pokopia only. Main-tab Befriended lives in `caught`.
+  pk?: PokopiaRun;
 };
+export type PokopiaRun = { basin: Set<number>; event: Set<number>; best: Record<PokopiaDex, Set<number>> };
+const numbers = (v: unknown) => new Set(Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n) && n > 0) : []);
+const loadPokopia = (s: any): PokopiaRun => ({
+  basin: numbers(s?.basin),
+  event: numbers(s?.event),
+  best: { main: numbers(s?.best?.main), basin: numbers(s?.best?.basin), event: numbers(s?.best?.event) },
+});
 const MON_DEFAULTS = {
   nick: "",
   lvl: "",
@@ -334,6 +344,7 @@ function loadRun(row: RunRow, state: string): Run {
     showLater: !!s.showLater,
     view: s.view === "dex" || s.view === "dexonly" ? s.view : "journey",
     startView: s.startView === "dex" || s.view === "dex" ? "dex" : "journey",
+    ...(row.version === "pokopia" ? { pk: loadPokopia(s.pk) } : {}),
   };
 }
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -388,6 +399,7 @@ export const dumpRun = (r: Run) =>
     showLater: r.showLater,
     view: r.view,
     startView: r.startView,
+    ...(r.pk ? { pk: { basin: [...r.pk.basin], event: [...r.pk.event], best: Object.fromEntries(Object.entries(r.pk.best).map(([k, v]) => [k, [...v]])) } } : {}),
   });
 
 export const visibleForms = (p: Species) => (p.forms || []).filter((f) => R().trackTraded || !f.trade);
@@ -415,6 +427,7 @@ export const setBridge = (b: Bridge) => {
 export let run: Run | null = null;
 export const closeRun = () => {
   run = null;
+  PK = null;
 };
 export let DEX: Species[] = [];
 export let byName: Record<string, Species> = {},
@@ -458,6 +471,7 @@ export const store = {
 };
 
 export const loaded = new Map<Pack, GameData>();
+export let PK: PokopiaData | null = null;
 
 export function openRun(row: RunRow, data: GameData, state: string) {
   const v = verOf(row.version);
@@ -496,6 +510,8 @@ export function openRun(row: RunRow, data: GameData, state: string) {
       run.caught.add(m.n);
     }
   }
+  PK = data.pokopia ?? null;
+  if (PK) ui.pk = { dex: "main", filter: "all", hab: "", area: "", q: "" };
   ui.saved = dumpRun(run);
   ui.skip = new Set();
   ui.snooze = new Set();
