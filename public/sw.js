@@ -1,7 +1,7 @@
 // ponytail: one runtime cache and no precache list. Hashed bundles persist;
 // image fingerprints replace older copies of the same path when stored.
 const CACHE = "jomc-v2";
-const STATIC = /^\/(assets|sprites|badges|items|covers|fonts|icons|save-reader)\//;
+const STATIC = /^\/(assets|sprites|badges|items|covers|pokopia|fonts|icons|save-reader)\//;
 // Unhashed files the app page needs before first paint: network first, like the page.
 const SHELL = ["/theme.js", "/tokens.css"];
 
