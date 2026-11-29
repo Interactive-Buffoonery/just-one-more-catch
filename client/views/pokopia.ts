@@ -148,5 +148,5 @@ export function togglePokopia(n: number) {
     name = slots(dex).find((s) => s.number === n)!.entries[0].name,
     set = (on: boolean) => (on ? have.add(n) : have.delete(n));
   set(!had);
-  return { n, had, msg: `${name}: ${had ? "Not yet" : "Befriended"}`, set };
+  return { n, dex, had, msg: `${name}: ${had ? "Not yet" : "Befriended"}`, set };
 }

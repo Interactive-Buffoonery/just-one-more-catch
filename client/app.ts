@@ -1063,6 +1063,14 @@ async function onClick(e: MouseEvent) {
     if (u.monId) r.mons = r.mons.filter((m) => m.id !== u.monId || !!m.acquisition);
     ui.undo = null;
     $("#live").textContent = "Undone";
+    if (PK && u.set && document.activeElement === t) {
+      clearTimeout(undoTimer);
+      scheduleSave();
+      render();
+      const row = ui.pk.dex === u.dex && $(`#dexgrid [data-k="d${u.n}"]`);
+      (row || $("#pkq"))?.focus();
+      return;
+    }
   } else if (d.time) {
     if (d.time === "auto") r.timeAuto = true;
     else {
