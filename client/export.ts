@@ -79,6 +79,8 @@ export async function caughtCsv(rows: RunRow[], states: string[]) {
   ];
   const dexes = new Map<Pack, Map<number, Species>>();
   for (const [i, r] of rows.entries()) {
+    // ponytail: Pokopia numbers aren't National No., so it waits for its own export
+    if (r.version === "pokopia") continue;
     const v = verOf(r.version);
     if (!dexes.has(v.pack)) {
       const d = loaded.get(v.pack) || (await v.pack.load());

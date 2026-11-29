@@ -54,11 +54,13 @@ assert.match(view.picker(), /data-pair="heartgold,soulsilver"/, 'played title of
 assert.doesNotMatch(view.picker(), /data-newrun="red"/);
 view.dash.shelf = 'Unplayed';
 
-const summary = (caught, badges = []) => ({r: {caught, badges}});
+const summary = (caught, badges = [], version = 'red') => ({row: {version}, r: {caught, badges}});
 assert.match(view.stats([summary(3)]), /<b>1<\/b> playthrough<\/span>/);
 assert.match(view.stats([summary(3), summary(4)]), /<b>2<\/b> playthroughs<\/span>.*<b>7<\/b> caught/);
 assert.doesNotMatch(view.stats([summary(3)]), /Champion/);
 assert.match(view.stats([summary(3, ['Elite Four'])]), /<b>1<\/b> Champion/);
+assert.match(view.stats([summary(3), summary(5, [], 'pokopia')]), /<b>3<\/b> caught.*<b>5<\/b> Befriended/);
+assert.doesNotMatch(view.stats([summary(5, [], 'pokopia')]), /caught/);
 
 ctx.bridge.runs = [];
 const fresh = view.Runs();
