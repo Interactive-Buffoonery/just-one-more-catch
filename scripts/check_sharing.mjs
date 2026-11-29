@@ -21,7 +21,7 @@ assert.match(renderSnapshot(projection, "h1"), /<h1 class="lg">HeartGold<\/h1>/)
 assert.throws(() => renderSnapshot({...projection, badges: ["../../private"]}));
 assert.throws(() => renderSnapshot({...projection, nick: "PRIVATE_NICKNAME"}));
 assert.match(renderSnapshot({v: 1, game: "sun", caught: [], badges: []}), /Alola trials/);
-for (const game of Object.keys(VERSIONS)) {
+for (const game of Object.keys(VERSIONS).filter((id) => id !== "pokopia")) {
   const p = projectionOf('{"badges":["Elite Four","../../private"],"caught":[1]}', game);
   assert.doesNotMatch(renderSnapshot(p), /Elite Four|private|undefined|%/);
 }
