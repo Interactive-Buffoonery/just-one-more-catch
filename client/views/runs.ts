@@ -128,7 +128,7 @@ const champion = (s: Summary) => s.badges.includes("Elite Four");
 // Pokopia has no badges, sharing or save refresh yet.
 const isPk = (version: string) => version === "pokopia";
 const ptMenu = (row: RunRow, v: (typeof VERSIONS)[VersionId]) =>
-  `<details class="ptmenu"><summary data-k="run-options-${row.id}" aria-label="More options for ${v.name}">···</summary><div class="menu">${!isGuest() ? `<button data-journal="${row.id}" data-k="journal-${row.id}">Journal</button>` : ""}${isPk(row.version) ? "" : `<button data-download="playthrough" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download playthrough (CSV)</button>`}<button data-download="journal" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download journal (CSV)</button>${isPk(row.version) ? "" : `<button data-act="share" data-run="${row.id}" data-k="share-menu-${row.id}" aria-haspopup="dialog"><span class="shared">${shareLabel(row.id)}</span></button><button data-refresh="${row.id}">Refresh from a save</button>`}<button data-startsheet="${row.id}">Change start date</button><button data-delrun="${row.id}">Delete playthrough</button></div></details>`;
+  `<details class="ptmenu"><summary data-k="run-options-${row.id}" aria-label="More options for ${v.name}">···</summary><div class="menu">${!isGuest() ? `<button data-journal="${row.id}" data-k="journal-${row.id}">Journal</button>` : ""}${isPk(row.version) ? "" : `<button data-download="playthrough" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download playthrough (CSV)</button><button data-download="journal" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download journal (CSV)</button><button data-act="share" data-run="${row.id}" data-k="share-menu-${row.id}" aria-haspopup="dialog"><span class="shared">${shareLabel(row.id)}</span></button><button data-refresh="${row.id}">Refresh from a save</button>`}<button data-startsheet="${row.id}">Change start date</button><button data-delrun="${row.id}">Delete playthrough</button></div></details>`;
 const meter = (n: number, of: number) =>
   `<span class="meter" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 const badgeGroups = (p: Pack): [string, string[][]][] => [
@@ -265,7 +265,7 @@ function exportChips() {
     `<button class="chip" data-download="${kind}" data-k="dl-${kind}" ${off}>${ui.export?.kind === kind ? exportLabel() : label}</button>`;
   return (
     chip("json", "Download my data") +
-    chip("csv", "Download caught Pokémon (CSV)")
+    (bridge.runs?.some((row) => !isPk(row.version)) ? chip("csv", "Download caught Pokémon (CSV)") : "")
   );
 }
 const exportError = () =>
