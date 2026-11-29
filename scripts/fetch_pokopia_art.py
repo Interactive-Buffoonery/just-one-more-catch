@@ -1,22 +1,24 @@
-"""One-off: download Pokopia art and shrink it to WebP.
+"""Refresh Pokopia art and shrink it to WebP.
 
-Run by hand: uv run scripts/fetch_pokopia_art.py
-Writes public/sprites/pokopia/*.webp and data/pokopia/sprites.json from
-PokopiAPI, the Ditto cover, and public/pokopia/habitats/*.webp from the
-Pokopia Wiki site. build_pokopia.py reads the sprite map and links each
-habitat picture that exists. Needs cwebp on PATH. Not part of the build.
+Run by hand: uv run scripts/fetch_pokopia_art.py [--habitats-only]
+Writes the sprites, Ditto cover, and habitat WebPs and their manifests.
+Needs cwebp on PATH. Not part of the build.
 """
 # /// script
 # dependencies = ["pillow"]
 # ///
 
+import argparse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
 import subprocess
 import io
 import tempfile
+import unicodedata
+from urllib.error import HTTPError
 import urllib.request
 
 from PIL import Image
@@ -26,7 +28,8 @@ API = "https://pokopiapi.com/api/v1/pokemon?page={}&limit=100"
 CDN = "https://cdn.pokopiapi.com/images/pokemon/"
 SPRITES = ROOT / "public/sprites/pokopia"
 HABITATS = ROOT / "public/pokopia/habitats"
-WIKI_HABITATS = "https://justatom.github.io/pokopia-wiki/sprites/habitats/"
+SNAPSHOTS = ROOT / "data/pokopia"
+HABITAT_CDN = "https://cdn.pokopiapi.com/images/habitats/"
 KINDS = {"regular": "main", "basin": "basin", "event": "event"}
 # the API names these two forms in Spanish
 FILES = {"079-pikachu-pale": "palidachu.png", "108-snorlax-mossy": "musgorlax.png"}
@@ -42,10 +45,10 @@ def get(url):
         return response.read()
 
 
-def api_rows():
+def api_rows(query=""):
     rows, page = [], 1
     while True:
-        body = json.loads(get(API.format(page)))
+        body = json.loads(get(API.format(page) + query))
         rows += body["data"]
         if page >= body["pagination"]["totalPages"]:
             return rows
@@ -115,18 +118,89 @@ def cover():
     canvas.save(ROOT / "public/covers/pokopia.jpg", quality=88)
 
 
-def habitats():
-    """The wiki site has the 252 numbered pictures, 300px wide; event 8-12 have none yet."""
-    HABITATS.mkdir(parents=True, exist_ok=True)
-    rows = json.loads((ROOT / "data/pokopia/wiki-habitats.json").read_text())
+def habitat_name(name):
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).lower())
+
+
+def habitat_sources(rows, pack):
+    # The API gives each habitat's name and image under its Pokémon, without a
+    # habitat number. Cross-check the name against Pokémon dex and slot numbers
+    # from our numbered habitat pairings.
+    by_name = defaultdict(lambda: defaultdict(set))
+    for pokemon in api_rows("&lang=en"):
+        dex = pokemon["dex"]
+        slot = KINDS[dex["kind"]], int(dex["number"])
+        for habitat in pokemon["habitats"]:
+            url = habitat["iconUrl"] or ""
+            file = url.removeprefix(HABITAT_CDN)
+            if re.fullmatch(r"[a-z0-9][a-z0-9-]*\.(?:png|webp)", file):
+                by_name[habitat_name(habitat["name"])][file].add(slot)
+
+    slots = {r["id"]: (r["dex"], r["no"])
+             for r in json.loads((SNAPSHOTS / "wiki-pokemon.json").read_text())}
+    slots.update({f'event-{r["number"]:03d}-{r["name"].lower()}': ("event", r["number"])
+                  for r in json.loads((SNAPSHOTS / "api-events.json").read_text())})
+    by_habitat = defaultdict(set)
+    for pokemon in json.loads((SNAPSHOTS / "serebii-pokemon.json").read_text()):
+        for pairing in pokemon["habitats"]:
+            by_habitat[pairing["habitat"]].add(slots[pokemon["id"]])
+    for event in pack["eventHabitats"]:
+        for pokemon in pack["events"]:
+            if event["name"] in pokemon["habitats"]:
+                by_habitat[event["id"]].add(("event", pokemon["number"]))
+
+    aliases = json.loads((SNAPSHOTS / "habitat-art-aliases.json").read_text())
     for row in rows:
-        out = HABITATS / f'{row["id"]}.webp'
-        if not out.exists():
-            shrink(get(WIKI_HABITATS + row["img"]), out, 300, 75)
-    print(f"{len(rows)} habitat pictures")
+        key = row["id"]
+        for name in (row["name"], aliases.get(key, "")):
+            matches = [file for file, api_slots in by_name[habitat_name(name)].items()
+                       if api_slots & by_habitat[key]]
+            if len(matches) > 1:
+                raise SystemExit(f"Ambiguous PokopiAPI habitat artwork for {key}: {matches}")
+            if matches:
+                yield key, matches[0]
+                break
+
+
+def habitats():
+    pack = json.loads((ROOT / "data/pokopia.json").read_text())
+    rows = json.loads((SNAPSHOTS / "wiki-habitats.json").read_text()) + pack["eventHabitats"]
+    candidates = dict(habitat_sources(rows, pack))
+    HABITATS.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=HABITATS.parent) as directory:
+        staging = Path(directory)
+
+        def download(candidate):
+            key, file = candidate
+            try:
+                image = get(HABITAT_CDN + file)
+            except HTTPError as error:
+                if error.code not in (404, 410):
+                    raise
+                print(f"PokopiAPI image unavailable for {key}: {file}")
+                return None
+            shrink(image, staging / f"{key}.webp", 300, 75)
+            return key, file
+
+        with ThreadPoolExecutor(4) as pool:
+            images = dict(result for result in pool.map(download, candidates.items()) if result)
+        missing = [r["id"] for r in rows if r["id"] not in images]
+        manifest = json.dumps({"images": images, "missing": missing}, indent=2) + "\n"
+        staged_manifest = staging / "habitat-art.json"
+        staged_manifest.write_text(manifest)
+        for file in staging.glob("*.webp"):
+            file.replace(HABITATS / file.name)
+        staged_manifest.replace(SNAPSHOTS / "habitat-art.json")
+        for file in HABITATS.glob("*.webp"):
+            if file.stem not in images:
+                file.unlink()
+    print(f"{len(images)} habitat pictures, {len(missing)} missing")
 
 
 if __name__ == "__main__":
-    sprites()
-    cover()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--habitats-only", action="store_true", help="Refresh only habitat art")
+    if not parser.parse_args().habitats_only:
+        sprites()
+        cover()
     habitats()

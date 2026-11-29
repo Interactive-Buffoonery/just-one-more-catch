@@ -44,14 +44,78 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
 - `public/covers/pokopia.jpg` (5,631 bytes) is the PokopiAPI Ditto picture on
   a plain background. Our sources have no box art, and Ditto is the player
   character.
-- `public/pokopia/habitats/` holds 252 habitat pictures from the
-  [Pokopia Wiki site](https://justatom.github.io/pokopia-wiki/),
-  shrunk to 300px WebP (1,525,442 bytes in all). The generator links each
-  habitat to its file when one exists.
-- Event habitats #008–012 have no picture yet, because neither Pokopia Wiki
-  nor PokopiAPI has one. Their sheets show no picture until a source adds
-  them.
-- To fetch them again, run `uv run scripts/fetch_pokopia_art.py`.
+- `public/pokopia/habitats/` holds 211 pictures from the
+  [PokopiAPI CDN](https://cdn.pokopiapi.com/images/habitats/), shrunk to
+  300px WebP (1,307,528 bytes in all). [`habitat-art.json`](../data/pokopia/habitat-art.json)
+  records the source filename for each picture and the IDs still missing art.
+- The [Pokémon endpoint](https://pokopiapi.com/api/v1/pokemon?lang=en)
+  lists habitats by name under each Pokémon. The refresh uses the Pokémon's
+  dex and slot number to check each pairing against the numbered habitat in
+  this pack. [`habitat-art-aliases.json`](../data/pokopia/habitat-art-aliases.json)
+  records the 195 API names that differ from the pack names. Each was checked
+  against the earlier PokopiAPI downloads and the Pokémon pairings.
+
+#### Art gaps
+
+Refresh habitat art and regenerate the pack with
+`uv run scripts/fetch_pokopia_art.py --habitats-only && python3 scripts/build_pokopia.py`.
+The manifest's missing list reflects the latest fetch. The list below records
+this refresh. PokopiAPI lists an image URL for Event #004 that returns 404.
+
+**Main**
+
+- #157 Spotless Washing station
+
+**Bubbly Basin**
+
+- #001 Basin tall grass
+- #002 Basin tall grass and coral
+- #003 Swaying flower bed
+- #004 Swaying flower bed and coral
+- #005 Swaying flower bed and seaweed
+- #006 Seaweed and netting
+- #007 Coral congregation
+- #008 Sandy basin tall grass
+- #009 Sandy digging spot
+- #010 Sandy speech
+- #011 Biteable punching bag
+- #012 Marine mossy rest spot
+- #013 Molten mossy rest spot
+- #014 Creepy chimney rocks
+- #015 Chimney rocks dig site
+- #016 Discarded treasure
+- #017 Playing sailor
+- #018 Treasure chest and sparkling jewels
+- #019 Ocean rest spot
+- #020 Marine shop
+- #021 Ocean treasures
+- #022 Smoothie-making spot
+- #023 Fluffy relaxation
+- #024 Canoe dock
+- #025 Muddy playtime
+- #026 Muddy spa
+- #027 Topsy-turvy
+- #028 Bubbly bathtub
+- #029 Bubbly stage
+- #030 Glowing stage for three
+- #031 Elegant concert
+- #032 Marine teatime
+- #033 Nostalgia zone
+- #034 Marine makeup stand
+- #035 Gorgeous Sleeping Area
+- #036 Mermaid's Gym
+
+**Events**
+
+- #004 Treasure-hunting set
+- #005 Surrounded by stars
+- #006 Exciting beach
+- #007 Marine leisure activities
+- #008 Give me something good to eat
+- #009 Creepy pumpkins
+- #010 Abundant apples
+- #011 Sweet apple pie
+- #012 Apple kitchen
 
 ### Metadata and numbering
 

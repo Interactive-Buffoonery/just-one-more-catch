@@ -162,15 +162,25 @@ def build():
     require(not shared, f"Different Pokémon share one picture: {shared}")
 
     habitat_rows = read(SNAPSHOTS / "wiki-habitats.json") + manual["eventHabitats"]
+    habitat_index = index(habitat_rows, lambda r: r["id"], "habitat")
+    art = read(SNAPSHOTS / "habitat-art.json")
+    images, missing = art["images"], set(art["missing"])
+    require(len(missing) == len(art["missing"]) and not (images.keys() & missing)
+            and (images.keys() | missing) == habitat_index.keys(),
+            "Habitat art manifest must account for each habitat exactly once")
+    for key in images:
+        require((PICTURES / f"{key}.webp").is_file(), f"Missing habitat picture: {key}.webp")
+    extra_pictures = {file.stem for file in PICTURES.glob("*.webp")} - images.keys()
+    require(not extra_pictures, f"Unlisted habitat pictures: {', '.join(sorted(extra_pictures))}")
     habitats = {
         key: {
             "id": key,
             "name": row["name"],
-            **({"picture": f"pokopia/habitats/{key}.webp"} if (PICTURES / f"{key}.webp").exists() else {}),
+            **({"picture": f"pokopia/habitats/{key}.webp"} if key in images else {}),
             "recipe": [recipe_entry(raw, aliases) for raw in row["req"]],
             "pokemon": [],
         }
-        for key, row in index(habitat_rows, lambda r: r["id"], "habitat").items()
+        for key, row in habitat_index.items()
     }
     event_habitats = {
         row["name"]: row["id"] for row in habitat_rows if row["id"].startswith("event-")
