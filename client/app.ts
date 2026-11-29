@@ -564,7 +564,7 @@ function toggleCaught(n: number) {
 }
 
 async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: string) {
-  const rows = (bridge.runs || []).filter(row => !id || row.id === id);
+  const rows = (bridge.runs || []).filter(row => (!id || row.id === id) && (kind !== "csv" || row.version !== "pokopia"));
   if (ui.export || !rows.length) return;
   const owner = bridge.auth.userId;
   ui.export = { kind, done: 0, total: rows.length };
