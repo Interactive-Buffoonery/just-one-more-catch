@@ -27,7 +27,7 @@ const onlyIn = (e: PokopiaPokemon) => {
   const only = e.habitats[0]?.only;
   return only && e.habitats.every((p) => p.only === only) ? only : undefined;
 };
-const slotNote = (s: PokopiaSlot) => s.entries[0].note || (s.entries.every((e) => onlyIn(e) === onlyIn(s.entries[0])) && onlyIn(s.entries[0]) ? `Only in ${onlyIn(s.entries[0])}` : "");
+const slotNote = (s: PokopiaSlot, e = s.entries[0]) => e.note || (s.entries.every((e) => onlyIn(e) === onlyIn(s.entries[0])) && onlyIn(s.entries[0]) ? `Only in ${onlyIn(s.entries[0])}` : "");
 const sprite = (e: PokopiaPokemon, cls = "sprite") =>
   `<img class="${cls}" src="${imageUrl(`/sprites/${e.sprite}`)}" alt="" width="96" height="96" loading="lazy">`;
 
@@ -47,10 +47,10 @@ function row(s: PokopiaSlot) {
     { hab, area } = ui.pk,
     first = s.entries.find((e) => (!hab || e.habitats.some((p) => p.habitat === hab)) && (!area || onlyIn(e) === area)) ?? s.entries[0],
     habs = pairings(s).sort((a, b) => Number(b.habitat === hab) - Number(a.habitat === hab)),
-    note = slotNote(s),
+    note = slotNote(s, first),
     where = habs.length ? `${esc(habitat(habs[0].habitat)?.name ?? "")}${habs.length > 1 ? ` <span class="more">+${habs.length - 1}</span>` : ""}` : "",
     sub = on ? "" : [note && esc(note), where].filter(Boolean).join(" · "),
-    main = `<span class="mon" aria-hidden="true"><b>${sprite(first)}</b></span><span class="grow"><span class="name">${esc(first.name)}${R().pk!.best[dex].has(s.number) ? `<span class="bf" aria-label="Best Friend">★</span>` : ""}<span class="num">#${pad(s.number)}</span></span>${sub ? `<span class="sub">${sub}</span>` : ""}</span>`;
+    main = `<span class="mon" aria-hidden="true"><b>${sprite(first)}</b></span><span class="grow"><span class="name">${esc(first.name)}${(hab || area) && s.entries.length > 1 && first.form ? ` <small>${esc(first.form)}</small>` : ""}${R().pk!.best[dex].has(s.number) ? `<span class="bf" aria-label="Best Friend">★</span>` : ""}<span class="num">#${pad(s.number)}</span></span>${sub ? `<span class="sub">${sub}</span>` : ""}</span>`;
   return `<div class="pkrow q${on ? "" : " dim"}">${ui.pk.bulk ? `<button type="button" class="pkmain" data-pktoggle="${s.number}" data-k="b${s.number}" aria-pressed="${on}">${main}</button>` : `<div class="pkmain">${main}</div>`}<button type="button" class="ck" data-pktoggle="${s.number}" data-k="d${s.number}" aria-pressed="${on}" aria-label="${esc(first.name)}, Befriended">✓</button></div>`;
 }
 
