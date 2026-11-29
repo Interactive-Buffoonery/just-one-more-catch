@@ -5,6 +5,17 @@ import { api } from "./_generated/api";
 import schema from "./schema";
 const modules = import.meta.glob("./**/*.ts");
 const link = { salt: "a".repeat(32), fingerprint: "b".repeat(64), playSeconds: 100 };
+it("rejects refreshing or undoing a refresh on a Pokopia run", async () => {
+  const account = convexTest(schema, modules).withIdentity({ sid: "sess_a", subject: "a" });
+  const id = await account.mutation(api.runs.create, { version: "pokopia" });
+  const state = '{"caught":[1]}';
+  await account.mutation(api.runs.save, { id, state });
+  const message = "Save imports and refreshes are unavailable for Pokémon Pokopia.";
+  await expect(account.mutation(api.runs.refreshCaught, { id, caught: [2], link })).rejects.toThrow(message);
+  await expect(account.mutation(api.runs.undoRefresh, { id, added: [1] })).rejects.toThrow(message);
+  expect(await account.query(api.runs.get, { id })).toBe(state);
+});
+
 it("refreshes owned runs atomically with additive state and link history", async () => {
   const t = convexTest(schema, modules);
   const a = t.withIdentity({ sid: "sess_a", subject: "a", tokenIdentifier: "issuer|a" });

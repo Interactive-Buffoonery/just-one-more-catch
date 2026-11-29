@@ -14,8 +14,9 @@ export function validateProjection(x: unknown): ShareProjection | null {
   if (Object.keys(p).sort().join() !== "badges,caught,game,v" || p.v !== 1 ||
     p.game === "pokopia" || !VERSION_IDS.includes(p.game) || !Array.isArray(p.caught) || !Array.isArray(p.badges)) return null;
   const catalog = MILESTONES[p.game];
-  if (p.caught.length > IMPORT_SPECIES_LIMITS[p.game] || p.badges.length > catalog.length) return null;
-  if (p.caught.some((n, i) => !Number.isSafeInteger(n) || n < 1 || n > IMPORT_SPECIES_LIMITS[p.game] || (i > 0 && n <= p.caught[i - 1]))) return null;
+  const limit = IMPORT_SPECIES_LIMITS[p.game];
+  if (p.caught.length > limit || p.badges.length > catalog.length) return null;
+  if (p.caught.some((n, i) => !Number.isSafeInteger(n) || n < 1 || n > limit || (i > 0 && n <= p.caught[i - 1]))) return null;
   let previous = -1;
   for (const badge of p.badges) {
     const index = catalog.indexOf(badge);
