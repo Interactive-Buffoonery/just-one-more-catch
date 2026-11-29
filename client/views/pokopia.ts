@@ -11,6 +11,7 @@ const FILTERS: [string, string, (on: boolean) => boolean][] = [
   ["all", "All", () => true],
 ];
 
+const DONE = `<button type="button" class="app-quiet done" data-close="1">Done</button>`;
 const pad = (n: number) => String(n).padStart(3, "0");
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 export const pkHave = (dex: PokopiaDex) => (dex === "main" ? R().caught : R().pk![dex]);
@@ -128,7 +129,7 @@ export function fillPkHabitats() {
       .sort((a, b) => Number(a.list.every(([, on]) => on)) - Number(b.list.every(([, on]) => on)));
   $("#sheetbody").innerHTML = `<div class="dexsheet pksheet"><h2 class="lg" id="sheet-title">Habitat</h2><div class="search"><label><span class="sr">Search habitats</span>${SEARCH_ICON}<input type="search" id="pkhab-q" autocomplete="off"></label></div><div class="card habs">${habs
     .map(({ h, list }) => pickRow(`data-pkhab="${esc(h.id)}"`, h.name, list, `pkhab-${h.id}`, ` data-name="${esc(norm(h.name))}"`))
-    .join("")}</div></div>`;
+    .join("")}</div>${DONE}</div>`;
 }
 
 export function fillPkAreas() {
@@ -137,7 +138,7 @@ export function fillPkAreas() {
     .map((a: PokopiaArea) => ({ a, list: slots("main").flatMap((s) => s.entries.filter((e) => onlyIn(e) === a).map((e) => [e, have.has(s.number)] as [PokopiaPokemon, boolean])) }))
     .filter((x) => x.list.length)
     .map(({ a, list }) => pickRow(`data-pkarea="${esc(a)}"`, a, list, `pkarea-${norm(a)}`))
-    .join("")}</div></div>`;
+    .join("")}</div>${DONE}</div>`;
 }
 
 export const filterPkHabitats = (q: string) =>
