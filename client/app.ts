@@ -1380,6 +1380,10 @@ export function mount(el: HTMLElement, b: Bridge) {
     if (t.id === "pkq") {
       ui.pk.q = t.value;
       $("#dexgrid").innerHTML = pkGrid();
+      const active = !!t.value.trim();
+      $(".dextop .filters").querySelectorAll("[data-pkfilter]").forEach((b: HTMLElement) =>
+        b.setAttribute("aria-pressed", String(!active && b.dataset.pkfilter === ui.pk.filter)),
+      );
       return;
     }
     if (t.id !== "dexq") return;
