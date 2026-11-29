@@ -511,7 +511,7 @@ export function openRun(row: RunRow, data: GameData, state: string) {
     }
   }
   PK = data.pokopia ?? null;
-  if (PK) ui.pk = { dex: "main", filter: "all", hab: "", area: "", q: "" };
+  if (PK) ui.pk = { dex: "main", filter: "all", hab: "", area: "", q: "", bulk: false };
   ui.saved = dumpRun(run);
   ui.skip = new Set();
   ui.snooze = new Set();

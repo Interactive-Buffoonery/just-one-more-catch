@@ -50,7 +50,7 @@ function row(s: PokopiaSlot) {
     where = habs.length ? `${esc(habitat(habs[0].habitat)?.name ?? "")}${habs.length > 1 ? ` <span class="more">+${habs.length - 1}</span>` : ""}` : "",
     sub = on ? "" : [note && esc(note), where].filter(Boolean).join(" · "),
     main = `<span class="mon" aria-hidden="true"><b>${sprite(first)}</b></span><span class="grow"><span class="name">${esc(first.name)}${R().pk!.best[dex].has(s.number) ? `<span class="bf" aria-label="Best Friend">★</span>` : ""}<span class="num">#${pad(s.number)}</span></span>${sub ? `<span class="sub">${sub}</span>` : ""}</span>`;
-  return `<div class="pkrow q${on ? "" : " dim"}">${ui.bulk ? `<button type="button" class="pkmain" data-pktoggle="${s.number}" data-k="b${s.number}" aria-pressed="${on}">${main}</button>` : `<div class="pkmain">${main}</div>`}<button type="button" class="ck" data-pktoggle="${s.number}" data-k="d${s.number}" aria-pressed="${on}" aria-label="${esc(first.name)}, Befriended">✓</button></div>`;
+  return `<div class="pkrow q${on ? "" : " dim"}">${ui.pk.bulk ? `<button type="button" class="pkmain" data-pktoggle="${s.number}" data-k="b${s.number}" aria-pressed="${on}">${main}</button>` : `<div class="pkmain">${main}</div>`}<button type="button" class="ck" data-pktoggle="${s.number}" data-k="d${s.number}" aria-pressed="${on}" aria-label="${esc(first.name)}, Befriended">✓</button></div>`;
 }
 
 const fmtDay = (d: string) => new Date(`${d}T00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -102,7 +102,7 @@ export function PokopiaDex() {
           ? `<button type="button" class="quietbtn" data-pkclear="1" data-k="pk-hab" aria-pressed="true" aria-label="${esc(h.name)}, clear">${esc(h.name)} <span aria-hidden="true">✕</span></button>`
           : `<button type="button" class="quietbtn" data-pkhabs="1" data-k="pk-hab">Habitat</button>`}${dex !== "main" ? "" : ui.pk.area
           ? `<button type="button" class="quietbtn" data-pkclear="1" data-k="pk-area" aria-pressed="true" aria-label="${esc(ui.pk.area)}, clear">${esc(ui.pk.area)} <span aria-hidden="true">✕</span></button>`
-          : `<button type="button" class="quietbtn" data-pkareas="1" data-k="pk-area">Area</button>`}<button type="button" class="quietbtn many" data-bulk="1" data-k="bulk" aria-pressed="${!!ui.bulk}">${ui.bulk ? "Done marking" : "Mark many"}</button></div>
+          : `<button type="button" class="quietbtn" data-pkareas="1" data-k="pk-area">Area</button>`}<button type="button" class="quietbtn many" data-pkbulk="1" data-k="bulk" aria-pressed="${ui.pk.bulk}">${ui.pk.bulk ? "Done marking" : "Mark many"}</button></div>
       </div>
     </div>
     <div id="dexgrid">${pkGrid()}</div>

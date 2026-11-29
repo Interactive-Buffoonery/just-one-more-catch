@@ -1040,6 +1040,9 @@ async function onClick(e: MouseEvent) {
   } else if (d.pkfilter) {
     ui.pk.filter = d.pkfilter;
     ui.pk.q = "";
+  } else if (d.pkbulk) {
+    ui.pk.bulk = !ui.pk.bulk;
+    if (ui.pk.bulk) ui.pk.filter = "all";
   } else if (d.pkhabs || d.pkareas) {
     return openSheet({ kind: d.pkhabs ? "pkhab" : "pkarea", k: d.pkhabs ? "pk-hab" : "pk-area" });
   } else if (d.pkhab || d.pkarea) {
@@ -1148,7 +1151,6 @@ async function onClick(e: MouseEvent) {
   else if (d.bulk) {
     ui.bulk = !ui.bulk;
     if (ui.bulk) ui.filter = "all";
-    if (ui.bulk && PK) ui.pk.filter = "all";
   } else return;
   scheduleSave();
   render();
