@@ -160,6 +160,7 @@ function showSheet(s: any, fill?: () => void) {
 }
 const openSheet = (s: any) => {
   if (isGuest() && ["mon", "box", "journal", "journalnote"].includes(s.kind)) return;
+  if (s.kind?.startsWith("pk")) s.runId = run?.id;
   if (["mon", "journal", "journalnote"].includes(s.kind)) {
     const previous = ui.sheet;
     s.personal = true;
@@ -410,7 +411,7 @@ function render() {
   root.querySelector(".dock > .huntbar")?.remove();
   if (bar) $("#tabs").insertAdjacentHTML("beforebegin", bar);
   renderToast();
-  if (ui.sheet?.kind?.startsWith("pk") && !PK && $("#sheet").open) $("#sheet").close();
+  if (ui.sheet?.kind?.startsWith("pk") && (!PK || ui.sheet.runId !== run?.id) && $("#sheet").open) $("#sheet").close();
   if (
     (typeof ui.sheet === "number" ||
       ["custom", "pkmon", "pkhabitat"].includes(ui.sheet?.kind)) &&
@@ -1058,7 +1059,7 @@ async function onClick(e: MouseEvent) {
     const best = (r.pk!.best as Record<string, Set<number>>)[ui.pk.dex];
     best.has(+d.pkbest) ? best.delete(+d.pkbest) : best.add(+d.pkbest);
   } else if (d.pkhab || d.pkarea) {
-    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "", q: "" };
+    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "", q: "", filter: d.pkd ? "all" : ui.pk.filter };
     $("#sheet").close();
   } else if (d.pkclear) {
     ui.pk = { ...ui.pk, hab: "", area: "" };

@@ -194,14 +194,15 @@ export function fillPkMon(n: number) {
 export function fillPkHabitat(id: string) {
   const h = habitat(id)!,
     mons = DEXES.flatMap((dex) => slots(dex).flatMap((s) => s.entries.filter((e) => h.pokemon.includes(e.id)).map((e) => ({ dex, s, e, p: e.habitats.find((x) => x.habitat === id)!, on: pkHave(dex).has(s.number) })))),
-    got = mons.filter((m) => m.on).length,
+    slotsIn = (list: typeof mons) => new Set(list.map((m) => `${m.dex}${m.s.number}`)).size,
+    got = slotsIn(mons.filter((m) => m.on)),
     areas = mons.every((m) => m.p.only) ? [...new Set(mons.map((m) => m.p.only!))] : ["Any area"],
     show = ui.pk.dex !== "event" && mons.some((m) => m.dex === ui.pk.dex) ? ui.pk.dex : mons.find((m) => m.dex !== "event")?.dex,
     cond = (label: string, list: string[], cls: string) => `<div class="spot condrow"><span class="ck">${label}</span><span class="tags">${list.map((x) => tag(x, cls)).join("")}</span></div>`;
   $("#sheetbody").innerHTML = `<div class="dexsheet pksheet">
     <div class="grab" aria-hidden="true"></div>
     ${art(h, "hero")}
-    <div class="habhead"><div><div class="k">Habitat No. ${habNumber(h)}</div><h2 class="lg" id="sheet-title" tabindex="-1">${esc(h.name)}</h2></div><span class="hc"><b>${got}</b> / ${mons.length}</span></div>
+    <div class="habhead"><div><div class="k">Habitat No. ${habNumber(h)}</div><h2 class="lg" id="sheet-title" tabindex="-1">${esc(h.name)}</h2></div><span class="hc"><b>${got}</b> / ${slotsIn(mons)}</span></div>
     <h3>Build</h3><div class="card ings">${h.recipe.map((r) => `<div class="ingrow"><span class="grow">${esc(r.item)}${r.state ? ` ${tag(STATES[r.state], " time")}` : ""}</span><b>×${r.quantity}</b></div>`).join("")}</div>
     <h3>Pokémon</h3><div class="card habmons">${mons.map(({ s, e, p, on }) => `<div class="pkrow${on ? "" : " dim"}"><span class="mon" aria-hidden="true"><b>${sprite(e)}</b></span><span class="grow"><span class="name">${esc(e.name)}${e.form ? ` <small>${esc(e.form)}</small>` : ""}<span class="num">#${pad(s.number)}</span></span>${p.rarity || p.only ? `<span class="sub">${[p.rarity, p.only && `Only in ${p.only}`].filter(Boolean).map((x) => esc(x as string)).join(" · ")}</span>` : ""}</span>${on ? `<span class="got" role="img" aria-label="Befriended">✓</span>` : ""}</div>`).join("")}</div>
     <h3>Appears</h3><div class="card">${cond("Time", TIMES.filter((x) => mons.some((m) => m.p.times.includes(x))), " time")}${cond("Weather", WEATHER.filter((x) => mons.some((m) => m.p.weather.includes(x))), " muted")}${cond("Area", areas, " plain")}</div>
