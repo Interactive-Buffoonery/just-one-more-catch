@@ -1079,7 +1079,7 @@ button.spot.pick { width:100%; background:none; border:0; border-top:1px solid v
 .pkrow .num{font-weight:600;font-size:12px;color:var(--soft);margin-left:6px}
 .pkrow .sub{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .pkrow .sub .more{font-weight:800}
-.app .pkrow .ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;color:transparent;font-weight:900;font-size:16px}
+.app .pkrow .ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--soft);background:none;color:transparent;font-weight:900;font-size:16px}
 .app .pkrow .ck[aria-pressed=true]{background:var(--teal);border-color:transparent;color:var(--bg)}
 .pksheet .search{margin-bottom:10px}
 .app .habrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;color:var(--ink);text-align:left;font:inherit}
