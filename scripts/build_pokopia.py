@@ -143,9 +143,11 @@ def build():
         species.append({
             "id": f"event-{number:03d}-{entry['name'].lower()}",
             "dex": "event", "no": number, "name": entry["name"],
-            "form": None, "alias": None, "habitats": [], "sprite": entry["sprite"],
+            "form": None, "alias": None, "habitats": [],
         })
     roster = index(species, lambda r: r["id"], "Pokémon")
+    sprites = read(SNAPSHOTS / "sprites.json")
+    require(sprites.keys() == roster.keys(), "Run python3 scripts/fetch_pokopia_art.py")
 
     habitat_rows = read(SNAPSHOTS / "wiki-habitats.json") + manual["eventHabitats"]
     habitats = {
@@ -182,7 +184,7 @@ def build():
         for field in ("form", "alias"):
             if mon[field]:
                 pokemon[field] = mon[field]
-        pokemon["sprite"] = mon.get("sprite", detail["sprite"])
+        pokemon["sprite"] = sprites[pid]
 
         links = list(mon["habitats"])
         links.extend(habitat for species_id, habitat in supplements if pid == species_id)
