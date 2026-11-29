@@ -198,7 +198,7 @@ function finishSheet() {
   (
     root.querySelector(
       `[data-k="${typeof s === "number" ? "d" + s : s.k ? s.k : s.id ? "m" + s.id : s.b ? "rb" + s.b : "x"}"]`,
-    ) || (root.querySelector("[data-filter][aria-pressed=true]") as any)
+    ) || (root.querySelector("[data-filter][aria-pressed=true], [data-pkfilter][aria-pressed=true], #pkq") as any)
   )?.focus();
 }
 
@@ -410,6 +410,7 @@ function render() {
   root.querySelector(".dock > .huntbar")?.remove();
   if (bar) $("#tabs").insertAdjacentHTML("beforebegin", bar);
   renderToast();
+  if (ui.sheet?.kind?.startsWith("pk") && !PK && $("#sheet").open) $("#sheet").close();
   if (
     (typeof ui.sheet === "number" ||
       ["custom", "pkmon", "pkhabitat"].includes(ui.sheet?.kind)) &&
@@ -1051,12 +1052,13 @@ async function onClick(e: MouseEvent) {
     return openSheet({ kind: "pkmon", n: +d.pkopen, k: `o${d.pkopen}` });
   } else if (d.pkhabitat) {
     openSheet({ kind: "pkhabitat", id: d.pkhabitat, k: ui.sheet?.k || d.k });
-    return $("#sheetbody button")?.focus({ preventScroll: true });
+    $("#sheet").scrollTop = 0;
+    return $("#sheet-title").focus();
   } else if (d.pkbest) {
     const best = (r.pk!.best as Record<string, Set<number>>)[ui.pk.dex];
     best.has(+d.pkbest) ? best.delete(+d.pkbest) : best.add(+d.pkbest);
   } else if (d.pkhab || d.pkarea) {
-    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "" };
+    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "", q: "" };
     $("#sheet").close();
   } else if (d.pkclear) {
     ui.pk = { ...ui.pk, hab: "", area: "" };
