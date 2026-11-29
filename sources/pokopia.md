@@ -33,6 +33,20 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
 - To regenerate the TypeScript, run `python3 scripts/build_pokopia.py`.
   `pnpm check` verifies the generated file against the frozen inputs.
 
+### Art
+
+- `public/sprites/pokopia/` holds 374 Pokémon pictures from the PokopiAPI
+  image CDN (`cdn.pokopiapi.com/images/pokemon/`), shrunk to 96px WebP
+  (1,010,000 bytes in all). `data/pokopia/sprites.json` maps each entry to
+  its file.
+- The CDN has no Sableye picture, so `sableye.webp` comes from the
+  [PokeAPI/sprites](https://github.com/PokeAPI/sprites) HOME render for
+  #302.
+- `public/covers/pokopia.jpg` (5,631 bytes) is the PokopiAPI Ditto picture on
+  a plain background. Our sources have no box art, and Ditto is the player
+  character.
+- To fetch them again, run `uv run scripts/fetch_pokopia_art.py`.
+
 ### Metadata and numbering
 
 - https://www.pokemon.com/us/news/pokemon-pokopia-is-available-now-on-nintendo-switch-2

@@ -24,3 +24,6 @@ Third-party components:
   See data/pokopia/LICENSE-wiki.
 - data/pokopia/api-events.json: PokopiAPI (BSD-3-Clause).
   See data/pokopia/LICENSE-api.
+- public/sprites/pokopia/ and public/covers/pokopia.jpg: shrunk from the
+  PokopiAPI image CDN (https://github.com/QuesoCaliente/pokopiapi), with
+  Sableye from PokeAPI/sprites.
