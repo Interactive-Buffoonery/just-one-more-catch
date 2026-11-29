@@ -6,6 +6,7 @@
 - Run `pnpm check` before finishing, and `pnpm check && git push` to push. For CSS changes, also run `pnpm check:styles` and make sure every difference is one you meant.
 - Game data: never write gates, times, locations or story steps from memory. Cite every hand-written row in `sources/<pack>.md`, or add it to that file's Open questions. Bulbapedia blocks scripts, so use the `read-guide`, `audit-access` and `add-game` skills.
 - Before mocking up a UI change, screenshot the live page at 390px and desktop widths.
+- Before scoping or mocking up a new game, research its core loop and in-game terms with sources, and give that research to the mockup agent.
 - Deploying: follow [docs/deployment.md](docs/deployment.md).
 
 <!-- convex-ai-start -->
