@@ -29,5 +29,6 @@ export const VERSION_IDS = [
   "ultramoon",
   "firered-switch",
   "leafgreen-switch",
+  "pokopia",
 ] as const;
 export type VersionId = (typeof VERSION_IDS)[number];

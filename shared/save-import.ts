@@ -32,6 +32,7 @@ export const IMPORT_SPECIES_LIMITS: Record<VersionId, number> = {
   ultramoon: 807,
   "firered-switch": 386,
   "leafgreen-switch": 386,
+  "pokopia": 300,
 };
 
 export function validateImportId(importId: string): void {
