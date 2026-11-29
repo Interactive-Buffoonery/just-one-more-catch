@@ -148,6 +148,12 @@ def build():
     roster = index(species, lambda r: r["id"], "Pokémon")
     sprites = read(SNAPSHOTS / "sprites.json")
     require(sprites.keys() == roster.keys(), "Run python3 scripts/fetch_pokopia_art.py")
+    for sprite in set(sprites.values()):
+        path = ROOT / "public/sprites" / sprite
+        require(path.is_file(), f"Missing sprite: {sprite}")
+        with path.open("rb") as image:
+            header = image.read(12)
+        require(header[:4] == b"RIFF" and header[8:12] == b"WEBP", f"Invalid WebP sprite: {sprite}")
 
     habitat_rows = read(SNAPSHOTS / "wiki-habitats.json") + manual["eventHabitats"]
     habitats = {
