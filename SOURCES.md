@@ -49,6 +49,7 @@ Save imports are tested on synthetic fixtures, as we haven't tested everything w
 - [Omega Ruby and Alpha Sapphire](sources/oras.md)
 - [Sun and Moon](sources/sm.md)
 - [Ultra Sun and Ultra Moon](sources/usum.md)
+- [Pokémon Pokopia](sources/pokopia.md)
 
 ## Obtainable form catalog
 

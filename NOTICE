@@ -20,3 +20,7 @@ Third-party components:
   See public/fonts/luckiest-guy/LICENSE.txt.
 - Sprites are fetched from PokeAPI/sprites
   (https://github.com/PokeAPI/sprites).
+- data/pokopia/wiki-*.json: Pokopia Wiki (MIT).
+  See data/pokopia/LICENSE-wiki.
+- data/pokopia/api-events.json: PokopiAPI (BSD-3-Clause).
+  See data/pokopia/LICENSE-api.

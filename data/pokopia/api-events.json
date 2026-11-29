@@ -1,0 +1,9 @@
+[
+  {"number": 8, "name": "Pumpkaboo", "sprite": "https://cdn.pokopiapi.com/images/pokemon/pumpkaboo.png"},
+  {"number": 9, "name": "Gourgeist", "sprite": "https://cdn.pokopiapi.com/images/pokemon/gourgeist.png"},
+  {"number": 10, "name": "Applin", "sprite": "https://cdn.pokopiapi.com/images/pokemon/applin.png"},
+  {"number": 11, "name": "Flapple", "sprite": "https://cdn.pokopiapi.com/images/pokemon/flapple.png"},
+  {"number": 12, "name": "Appletun", "sprite": "https://cdn.pokopiapi.com/images/pokemon/appletun.png"},
+  {"number": 13, "name": "Dipplin", "sprite": "https://cdn.pokopiapi.com/images/pokemon/dipplin.png"},
+  {"number": 14, "name": "Hydrapple", "sprite": "https://cdn.pokopiapi.com/images/pokemon/hydrapple.png"}
+]
