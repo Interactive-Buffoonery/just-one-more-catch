@@ -1093,4 +1093,31 @@ button.spot.pick { width:100%; background:none; border:0; border-top:1px solid v
 .mini.off{filter:grayscale(1) brightness(.6);opacity:.6}
 .hc{font-size:12.5px;color:var(--soft);font-weight:700;white-space:nowrap}
 .hc b{color:var(--ink)}
+.habart{display:block;object-fit:cover;background:var(--line)}
+.habart.th{width:64px;height:45px;border-radius:9px;flex:none}
+.habart.hero{width:100%;height:auto;aspect-ratio:300/209;border-radius:16px}
+.app button.filthead{width:100%;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+.filthead .chev,.habspot .chev{width:10px;flex:none;transform:rotate(-90deg);color:var(--soft)}
+.habcard,.ings,.habmons{padding:0 14px}
+.app .habspot{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;color:var(--ink);text-align:left;font:inherit}
+.habspot:first-child{border-top:0}
+.habspot .grow{flex:1;min-width:0}
+.habspot .pn{display:block}
+.habspot .tags{margin-top:4px}
+.habhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:12px 0 2px}
+.habhead h2{margin:0}
+.habhead .k{font-size:12px;font-weight:800;color:var(--soft);letter-spacing:.04em;text-transform:uppercase}
+.ingrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-weight:700;font-size:14.5px}
+.ingrow:first-child{border-top:0}
+.ingrow .grow{flex:1;min-width:0}
+.ingrow b{font-weight:800}
+.habmons .pkrow{background:none;box-shadow:none;border-radius:0;border-top:1px solid var(--line);padding:8px 0}
+.habmons .pkrow:first-child{border-top:0}
+.habmons .got{flex:none;padding:0 6px;color:var(--teal);font-weight:900;font-size:16px}
+.condrow{display:flex;align-items:center;gap:12px}
+.condrow .ck{flex:none;width:64px;font-size:12px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.pkforms{display:flex;flex-wrap:wrap;gap:12px;padding:10px 14px}
+.pkform{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:13px}
+.pkform .sprite{width:56px;height:56px}
+.dexsheet .hv-actions .bfbtn[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal);color:var(--ink)}
 @media (min-width:960px){.pklist{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seg3.dexmode{display:inline-grid;min-width:480px}.dextools.pk3 .search{flex:1 1 0}.toolrow{flex:0 0 auto}}
