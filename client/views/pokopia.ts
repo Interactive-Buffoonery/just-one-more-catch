@@ -27,7 +27,6 @@ const onlyIn = (e: PokopiaPokemon) => {
   return only && e.habitats.every((p) => p.only === only) ? only : undefined;
 };
 const slotNote = (s: PokopiaSlot) => s.entries[0].note || (s.entries.every((e) => onlyIn(e) === onlyIn(s.entries[0])) && onlyIn(s.entries[0]) ? `Only in ${onlyIn(s.entries[0])}` : "");
-const slotOf = (dex: PokopiaDex) => new Map(slots(dex).flatMap((s) => s.entries.map((e) => [e.id, s] as const)));
 const sprite = (e: PokopiaPokemon, cls = "sprite") =>
   `<img class="${cls}" src="${imageUrl(`/sprites/${e.sprite}`)}" alt="" width="96" height="96" loading="lazy">`;
 
@@ -119,9 +118,12 @@ const pickRow = (attr: string, name: string, list: [PokopiaPokemon, boolean][], 
 export function fillPkHabitats() {
   const dex: PokopiaDex = ui.pk.dex,
     have = pkHave(dex),
-    of = slotOf(dex),
+    all = slots(dex),
     habs = PK!.habitats
-      .map((h) => ({ h, list: h.pokemon.flatMap((id) => (of.has(id) ? [[of.get(id)!.entries.find((e) => e.id === id)!, have.has(of.get(id)!.number)] as [PokopiaPokemon, boolean]] : [])) }))
+      .map((h) => ({ h, list: all.flatMap((s) => {
+        const entry = s.entries.find((e) => e.habitats.some((p) => p.habitat === h.id));
+        return entry ? [[entry, have.has(s.number)] as [PokopiaPokemon, boolean]] : [];
+      }) }))
       .filter((x) => x.list.length)
       .sort((a, b) => Number(a.list.every(([, on]) => on)) - Number(b.list.every(([, on]) => on)));
   $("#sheetbody").innerHTML = `<div class="dexsheet pksheet"><h2 class="lg" id="sheet-title">Habitat</h2><div class="search"><label><span class="sr">Search habitats</span>${SEARCH_ICON}<input type="search" id="pkhab-q" autocomplete="off"></label></div><div class="card habs">${habs
