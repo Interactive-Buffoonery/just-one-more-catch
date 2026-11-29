@@ -44,7 +44,7 @@ import { Bridge, PairingHandle, PairingLookup, RunRow } from "./types";
 import { Devices, fillApprove, pairBody, pairErrorText, pairLetters, showCode, ttl } from "./views/devices";
 import { Boxes, fillBoxSheet, fillMonSheet, saveMon, updateMonSprite } from "./views/boxes";
 import { DEX_SIZES, Dex, dexGrid, fillSpecies, resetDexCache } from "./views/dex";
-import { fillPkAreas, fillPkHabitats, filterPkHabitats, pkGrid, PokopiaDex, togglePokopia } from "./views/pokopia";
+import { fillPkAreas, fillPkHabitat, fillPkHabitats, fillPkMon, filterPkHabitats, pkGrid, PokopiaDex, togglePokopia } from "./views/pokopia";
 import { fillClock, fillCustom, fillOtherPlaces, Journey, untick } from "./views/journey";
 import {
   confirmGame,
@@ -124,6 +124,8 @@ function fillSheet(s: any) {
   if (s.kind === "otherplaces") return fillOtherPlaces();
   if (s.kind === "pkhab") return fillPkHabitats();
   if (s.kind === "pkarea") return fillPkAreas();
+  if (s.kind === "pkmon") return fillPkMon(s.n);
+  if (s.kind === "pkhabitat") return fillPkHabitat(s.id);
   if (s.kind === "journal") return fillJournal();
   if (s.kind === "journalnote") return fillJournalNote(s.id);
   if (s.kind === "hunt") return fillHunt(s);
@@ -410,7 +412,7 @@ function render() {
   renderToast();
   if (
     (typeof ui.sheet === "number" ||
-      ui.sheet?.kind === "custom") &&
+      ["custom", "pkmon", "pkhabitat"].includes(ui.sheet?.kind)) &&
     $("#sheet").open
   )
     fillSheet(ui.sheet);
@@ -1045,8 +1047,16 @@ async function onClick(e: MouseEvent) {
     if (ui.pk.bulk) ui.pk.filter = "all";
   } else if (d.pkhabs || d.pkareas) {
     return openSheet({ kind: d.pkhabs ? "pkhab" : "pkarea", k: d.pkhabs ? "pk-hab" : "pk-area" });
+  } else if (d.pkopen) {
+    return openSheet({ kind: "pkmon", n: +d.pkopen, k: `o${d.pkopen}` });
+  } else if (d.pkhabitat) {
+    openSheet({ kind: "pkhabitat", id: d.pkhabitat, k: ui.sheet?.k || d.k });
+    return $("#sheetbody button")?.focus({ preventScroll: true });
+  } else if (d.pkbest) {
+    const best = (r.pk!.best as Record<string, Set<number>>)[ui.pk.dex];
+    best.has(+d.pkbest) ? best.delete(+d.pkbest) : best.add(+d.pkbest);
   } else if (d.pkhab || d.pkarea) {
-    ui.pk = { ...ui.pk, hab: d.pkhab || "", area: d.pkarea || "" };
+    ui.pk = { ...ui.pk, dex: d.pkd || ui.pk.dex, hab: d.pkhab || "", area: d.pkarea || "" };
     $("#sheet").close();
   } else if (d.pkclear) {
     ui.pk = { ...ui.pk, hab: "", area: "" };
