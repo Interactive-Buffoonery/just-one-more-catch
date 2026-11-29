@@ -44,8 +44,9 @@ function matches(s: PokopiaSlot) {
 function row(s: PokopiaSlot) {
   const dex: PokopiaDex = ui.pk.dex,
     on = pkHave(dex).has(s.number),
-    first = s.entries[0],
-    habs = pairings(s),
+    { hab, area } = ui.pk,
+    first = s.entries.find((e) => (!hab || e.habitats.some((p) => p.habitat === hab)) && (!area || onlyIn(e) === area)) ?? s.entries[0],
+    habs = pairings(s).sort((a, b) => Number(b.habitat === hab) - Number(a.habitat === hab)),
     note = slotNote(s),
     where = habs.length ? `${esc(habitat(habs[0].habitat)?.name ?? "")}${habs.length > 1 ? ` <span class="more">+${habs.length - 1}</span>` : ""}` : "",
     sub = on ? "" : [note && esc(note), where].filter(Boolean).join(" · "),
