@@ -1060,6 +1060,8 @@ button.spot.pick { width:100%; background:none; border:0; border-top:1px solid v
 .toolrow{display:flex;gap:8px;flex:1 1 100%;min-width:0}
 .app .toolrow .quietbtn{margin:0;white-space:nowrap}
 .toolrow .many{margin-left:auto}
+.app .toolrow .chip{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.toolrow .chip .cut{overflow:hidden;text-overflow:ellipsis}
 .filthead{display:flex;align-items:center;gap:10px;padding:0 2px 10px}
 .filthead .grow{flex:1;min-width:0}
 .filthead .hn{display:block;font-weight:800;font-size:16px}

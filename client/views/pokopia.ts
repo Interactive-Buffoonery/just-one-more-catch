@@ -98,9 +98,9 @@ export function PokopiaDex() {
       <div class="dextools pk3">
         <div class="search"><label><span class="sr">Search the Pokédex</span>${SEARCH_ICON}<input id="pkq" data-k="pkq" type="search" placeholder="Name or number" autocomplete="off" value="${esc(ui.pk.q || "")}"></label></div>
         <div class="toolrow">${dex === "event" ? "" : h
-          ? `<button type="button" class="quietbtn" data-pkclear="1" data-k="pk-hab" aria-pressed="true" aria-label="${esc(h.name)}, clear">${esc(h.name)} <span aria-hidden="true">✕</span></button>`
+          ? `<button type="button" class="quietbtn chip" data-pkclear="1" data-k="pk-hab" aria-pressed="true" aria-label="${esc(h.name)}, clear"><span class="cut">${esc(h.name)}</span><span aria-hidden="true">✕</span></button>`
           : `<button type="button" class="quietbtn" data-pkhabs="1" data-k="pk-hab">Habitat</button>`}${dex !== "main" ? "" : ui.pk.area
-          ? `<button type="button" class="quietbtn" data-pkclear="1" data-k="pk-area" aria-pressed="true" aria-label="${esc(ui.pk.area)}, clear">${esc(ui.pk.area)} <span aria-hidden="true">✕</span></button>`
+          ? `<button type="button" class="quietbtn chip" data-pkclear="1" data-k="pk-area" aria-pressed="true" aria-label="${esc(ui.pk.area)}, clear"><span class="cut">${esc(ui.pk.area)}</span><span aria-hidden="true">✕</span></button>`
           : `<button type="button" class="quietbtn" data-pkareas="1" data-k="pk-area">Area</button>`}<button type="button" class="quietbtn many" data-pkbulk="1" data-k="bulk" aria-pressed="${ui.pk.bulk}">${ui.pk.bulk ? "Done marking" : "Mark many"}</button></div>
       </div>
     </div>
