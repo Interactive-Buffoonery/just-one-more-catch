@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOTS = ROOT / "data/pokopia"
 OUTPUT = ROOT / "client/data/pokopia.ts"
 COUNTS = {"main": 300, "basin": 50, "event": 14}
-PICTURES = "https://www.serebii.net/pokemonpokopia/habitatdex/th/"
+PICTURES = ROOT / "public/pokopia/habitats"
 QUANTITY = re.compile(r"\s+[x×]\s*(\d+)(?=\s|$)", re.IGNORECASE)
 STATE = re.compile(r"\s+\((lit|powered|sun|rain)\)$", re.IGNORECASE)
 TIMES = {"Morning", "Day", "Evening", "Night"}
@@ -65,7 +65,7 @@ export interface PokopiaIngredient {
 export interface PokopiaHabitat {
   id: string;
   name: string;
-  picture: string;
+  picture?: string;
   recipe: PokopiaIngredient[];
   pokemon: string[];
 }
@@ -166,7 +166,7 @@ def build():
         key: {
             "id": key,
             "name": row["name"],
-            "picture": PICTURES + row["img"],
+            **({"picture": f"pokopia/habitats/{key}.webp"} if (PICTURES / f"{key}.webp").exists() else {}),
             "recipe": [recipe_entry(raw, aliases) for raw in row["req"]],
             "pokemon": [],
         }

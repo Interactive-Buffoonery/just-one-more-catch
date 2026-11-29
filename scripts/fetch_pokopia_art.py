@@ -1,9 +1,10 @@
-"""One-off: download Pokopia art from PokopiAPI and shrink it to WebP.
+"""One-off: download Pokopia art and shrink it to WebP.
 
 Run by hand: uv run scripts/fetch_pokopia_art.py
-Writes public/sprites/pokopia/*.webp and data/pokopia/sprites.json, which
-build_pokopia.py reads, and the Ditto cover. Needs cwebp on PATH. Not part
-of the build.
+Writes public/sprites/pokopia/*.webp and data/pokopia/sprites.json from
+PokopiAPI, the Ditto cover, and public/pokopia/habitats/*.webp from the
+Pokopia Wiki site. build_pokopia.py reads the sprite map and links each
+habitat picture that exists. Needs cwebp on PATH. Not part of the build.
 """
 # /// script
 # dependencies = ["pillow"]
@@ -24,6 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 API = "https://pokopiapi.com/api/v1/pokemon?page={}&limit=100"
 CDN = "https://cdn.pokopiapi.com/images/pokemon/"
 SPRITES = ROOT / "public/sprites/pokopia"
+HABITATS = ROOT / "public/pokopia/habitats"
+WIKI_HABITATS = "https://justatom.github.io/pokopia-wiki/sprites/habitats/"
 KINDS = {"regular": "main", "basin": "basin", "event": "event"}
 # the API names these two forms in Spanish
 FILES = {"079-pikachu-pale": "palidachu.png", "108-snorlax-mossy": "musgorlax.png"}
@@ -74,11 +77,11 @@ def choose(entry, group):
     raise SystemExit(f'No sprite for {entry["id"]}: {files}')
 
 
-def shrink(png, out, size):
+def shrink(png, out, size, quality=82):
     with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
         tmp.write(png)
         tmp.flush()
-        subprocess.run(["cwebp", "-quiet", "-q", "82", "-alpha_q", "90", "-resize", str(size), "0",
+        subprocess.run(["cwebp", "-quiet", "-q", str(quality), "-alpha_q", "90", "-resize", str(size), "0",
                         tmp.name, "-o", str(out)], check=True)
 
 
@@ -112,6 +115,18 @@ def cover():
     canvas.save(ROOT / "public/covers/pokopia.jpg", quality=88)
 
 
+def habitats():
+    """The wiki site has the 252 numbered pictures, 300px wide; event 8-12 have none yet."""
+    HABITATS.mkdir(parents=True, exist_ok=True)
+    rows = json.loads((ROOT / "data/pokopia/wiki-habitats.json").read_text())
+    for row in rows:
+        out = HABITATS / f'{row["id"]}.webp'
+        if not out.exists():
+            shrink(get(WIKI_HABITATS + row["img"]), out, 300, 75)
+    print(f"{len(rows)} habitat pictures")
+
+
 if __name__ == "__main__":
     sprites()
     cover()
+    habitats()
