@@ -39,9 +39,10 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
   image CDN (`cdn.pokopiapi.com/images/pokemon/`), shrunk to 96px WebP
   (1,010,000 bytes in all). `data/pokopia/sprites.json` maps each entry to
   its file.
-- The CDN has no Sableye picture, so `sableye.webp` comes from the
-  [PokeAPI/sprites](https://github.com/PokeAPI/sprites) HOME render for
-  #302.
+- The CDN has no Sableye picture, and it serves Bulbasaur for Mime Jr. and
+  Mr. Mime and Voltorb for Gholdengo. Those four come from the
+  [PokeAPI/sprites](https://github.com/PokeAPI/sprites) HOME renders for
+  #302, #439, #122 and #1000.
 - `public/covers/pokopia.jpg` (5,631 bytes) is the PokopiAPI Ditto picture on
   a plain background. Our sources have no box art, and Ditto is the player
   character.

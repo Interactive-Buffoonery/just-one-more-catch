@@ -1,6 +1,7 @@
 """Build the Pokopia pack offline. Pass --check to verify the committed output."""
 
 import argparse
+from collections import defaultdict
 from datetime import date
 import json
 from pathlib import Path
@@ -154,6 +155,11 @@ def build():
         with path.open("rb") as image:
             header = image.read(12)
         require(header[:4] == b"RIFF" and header[8:12] == b"WEBP", f"Invalid WebP sprite: {sprite}")
+    by_bytes = defaultdict(list)
+    for sprite in sorted(set(sprites.values())):
+        by_bytes[(ROOT / "public/sprites" / sprite).read_bytes()].append(sprite)
+    shared = [names for names in by_bytes.values() if len(names) > 1]
+    require(not shared, f"Different Pokémon share one picture: {shared}")
 
     habitat_rows = read(SNAPSHOTS / "wiki-habitats.json") + manual["eventHabitats"]
     habitats = {

@@ -27,8 +27,10 @@ SPRITES = ROOT / "public/sprites/pokopia"
 KINDS = {"regular": "main", "basin": "basin", "event": "event"}
 # the API names these two forms in Spanish
 FILES = {"079-pikachu-pale": "palidachu.png", "108-snorlax-mossy": "musgorlax.png"}
-# the CDN has no file for these, so use the PokeAPI HOME render
-MISSING = {"sableye.png": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/302.png"}
+# the CDN has no file for these, or serves another Pokémon's picture, so use the PokeAPI HOME render
+HOME = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/{}.png"
+MISSING = {"sableye.png": HOME.format(302), "mr-mime.png": HOME.format(122),
+           "mime-jr.png": HOME.format(439), "gholdengo.png": HOME.format(1000)}
 
 
 def get(url):
