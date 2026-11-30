@@ -96,10 +96,15 @@ def index(rows, key, description):
     return indexed
 
 
-def validate_source(row, source_key="src", quote_key="quote"):
-    source = urlsplit(row.get(source_key, ""))
-    require(source.scheme == "https" and source.hostname and row.get(quote_key, "").strip(),
-            f"Missing or invalid {source_key}/{quote_key}: {row}")
+def validate_source(row, location, source_key="src", quote_key="quote"):
+    source = row.get(source_key)
+    require(isinstance(source, str), f"{location}: {source_key} must be a string")
+    parsed = urlsplit(source)
+    require(parsed.scheme == "https" and parsed.hostname,
+            f"{location}: {source_key} must be an HTTPS URL")
+    quote = row.get(quote_key)
+    require(isinstance(quote, str) and quote.strip(),
+            f"{location}: {quote_key} must be a non-empty string")
 
 
 def pair_key(row):
@@ -121,9 +126,13 @@ def recipe_entry(raw, aliases):
 
 def build():
     manual = read(ROOT / "data/pokopia.json")
-    for rows in manual.values():
-        for row in rows:
-            validate_source(row)
+    require(isinstance(manual, dict), "data/pokopia.json must be an object")
+    for section, rows in manual.items():
+        require(isinstance(rows, list), f"{section} must be a list of rows")
+        for number, row in enumerate(rows, start=1):
+            location = f"{section} row {number}"
+            require(isinstance(row, dict), f"{location} must be an object")
+            validate_source(row, location)
     areas = list(index(manual["areas"], lambda r: r["name"], "area"))
     names = index(manual["notes"], lambda r: r["pokemon"], "Pokémon note")
     only = index(manual["areaOnly"], pair_key, "area restriction")
@@ -133,8 +142,8 @@ def build():
         key: row["after"]
         for key, row in index(manual["recipeAliases"], lambda r: r["before"], "recipe alias").items()
     }
-    for event in events.values():
-        validate_source(event, "dateSrc", "dateQuote")
+    for number, event in events.items():
+        validate_source(event, f"Event #{number}", "dateSrc", "dateQuote")
         require(date.fromisoformat(event["start"]) <= date.fromisoformat(event["end"]),
                 f"Invalid event dates for {event['name']}")
 
@@ -182,9 +191,10 @@ def build():
         }
         for key, row in habitat_index.items()
     }
-    event_habitats = {
-        row["name"]: row["id"] for row in habitat_rows if row["id"].startswith("event-")
-    }
+    event_habitats = index(
+        (row for row in habitat_rows if row["id"].startswith("event-")),
+        lambda row: row["name"], "event habitat name",
+    )
     details = index(read(SNAPSHOTS / "serebii-pokemon.json"), lambda r: r["id"], "species guide row")
     require(roster.keys() == details.keys(), "The species guide and Pokédex cover different entries")
     require(names.keys() <= roster.keys(), "A note refers to an unknown Pokémon")
@@ -213,7 +223,7 @@ def build():
         if kind == "event":
             event = events[number]
             require(event["name"] == pokemon["name"], f"Event name mismatch for {pid}")
-            links = [event_habitats[name] for name in event["habitats"]]
+            links = [event_habitats[name]["id"] for name in event["habitats"]]
             pokemon["event"] = {field: event[field] for field in ("title", "start", "end")}
         require(len(links) == len(set(links)), f"Duplicate habitat link for {pid}")
 
