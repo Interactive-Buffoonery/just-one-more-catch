@@ -387,7 +387,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
   .pslot .sub,.pslot .meter{display:none}
   .pslot b{font-size:15px;white-space:nowrap}
   .app .pslot[aria-pressed=true]{translate:0 -2px;box-shadow:0 6px 0 var(--g-deep),0 0 0 3px var(--ink)}
-  .app .pslot.new{bottom:auto;right:0;padding:4px 14px 0;box-shadow:0 4px 0 var(--line),-14px 0 10px -4px var(--bg)}
+  .app .pslot.new{bottom:auto;right:0;width:56px;padding:4px 0 0;font-size:0;box-shadow:0 4px 0 var(--line),-24px 0 0 -4px var(--bg),-32px 0 12px -6px var(--bg)}
+  .app .pslot.new::before{content:"+";font-size:30px}
   .app .pslot.new[aria-pressed=true]{box-shadow:0 6px 0 var(--ink)}
   .pane{padding:18px}
   .duo{height:92px}.duo .cover{height:74px}.duo>:only-child .cover{height:86px}
@@ -822,6 +823,7 @@ dialog.sheet:has(.dexsheet){background:var(--bg)}
   .pslot b{font-size:14px}
   .app .pslot[aria-pressed=true]{translate:0 -2px;box-shadow:0 5px 0 var(--g-deep),0 0 0 3px var(--ink)}
   .app .pslot.new{min-height:44px;font-size:16px;padding:4px 12px 0;box-shadow:0 3px 0 var(--line),-14px 0 10px -4px var(--bg)}
+  @media (max-width:759px){.app .pslot.new{font-size:0;padding:4px 0 0;box-shadow:0 3px 0 var(--line),-24px 0 0 -4px var(--bg),-32px 0 12px -6px var(--bg)}.app .pslot.new::before{font-size:24px}}
   .app .pslot.new[aria-pressed=true]{box-shadow:0 5px 0 var(--ink)}
 
   .pane{padding:10px;border-radius:16px}
