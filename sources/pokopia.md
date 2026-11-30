@@ -41,9 +41,10 @@ English Nintendo Switch 2 release, scoped through November 29, 2026. Main Pokéd
   Mr. Mime and Voltorb for Gholdengo. Those four come from the
   [PokeAPI/sprites](https://github.com/PokeAPI/sprites) HOME renders for
   #302, #439, #122 and #1000.
-- `public/covers/pokopia.jpg` (5,631 bytes) is the PokopiAPI Ditto picture on
-  a plain background. Our sources have no box art, and Ditto is the player
-  character.
+- `public/covers/pokopia.jpg` is the square Nintendo eShop artwork from the
+  [Nintendo Store listing](https://www.nintendo.com/us/store/products/pokemon-pokopia-switch-2/),
+  saved at 512px:
+  https://assets.nintendo.com/image/upload/q_auto/f_auto/store/software/switch2/70010000107421/3e3442e12f905ca139f79e4a8f2f4fd6549943948a33db05d22074b91c6a6c28
 - `public/pokopia/habitats/` holds 211 pictures from the
   [PokopiAPI CDN](https://cdn.pokopiapi.com/images/habitats/), shrunk to
   300px WebP (1,307,528 bytes in all). [`habitat-art.json`](../data/pokopia/habitat-art.json)
