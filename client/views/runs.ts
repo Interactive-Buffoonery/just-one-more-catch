@@ -39,15 +39,16 @@ export const cover = (
   alt = `${v.name} box art`,
 ) =>
   `<img class="cover ${cls}" src="${imageUrl(`/covers/${v.cover ?? v.short.toLowerCase()}.jpg`)}" alt="${alt}" width="46" height="46">`;
-const startChoices = `<a class="app-quiet start-import" href="/import/" data-tab="import"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="var(--surface)"/><path d="M4 24a20 20 0 0 1 40 0z" fill="var(--pink)"/><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="4"/><path d="M4 24h13M31 24h13" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="7" fill="var(--surface)" stroke="currentColor" stroke-width="4"/></svg>Import a save</a><button class="app-quiet" data-close="1">No thank you, just browsing!</button>`;
+const importChoice = `<a class="app-quiet start-import" href="/import/" data-tab="import"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="var(--surface)"/><path d="M4 24a20 20 0 0 1 40 0z" fill="var(--pink)"/><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="4"/><path d="M4 24h13M31 24h13" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="7" fill="var(--surface)" stroke="currentColor" stroke-width="4"/></svg>Import a save</a>`;
+const browseChoice = `<button class="app-quiet" data-close="1">No thank you, just browsing!</button>`;
 export const confirmPair = (ids: string[]) => `<div class="pickbody vpick"><h2 class="lg" id="sheet-title">Which version?</h2><div class="vchoice">${ids.map((id) => {
   const v = verOf(id);
   return `<button class="vc" data-confirmrun="${esc(id)}" data-game="${esc(id)}">${cover(v, "", "")}<b class="lg">${esc(v.name)}${v.platform ? `<span class="sr"> (${esc(v.platform)})</span>` : ""}</b></button>`;
-}).join("")}</div><div class="hv-actions start-choices">${startChoices}</div></div>`;
+}).join("")}</div><div class="hv-actions start-choices">${importChoice}${browseChoice}</div></div>`;
 export const confirmGame = (id: string, customize = false) => {
   const v = verOf(id);
   const title = `${esc(v.name)}${v.platform ? ` (${esc(v.platform)})` : ""}`;
-  const actions = customize ? `<div class="hv-actions"><button class="app-primary" data-custom="1">Customize</button><button class="app-quiet" data-close="1">Not now</button></div><p class="small muted">You can update your playthrough at any time using Customize on the Journey or Dex tab.</p>` : `<div class="hv-actions start-choices"><button class="app-primary" data-confirmrun="${esc(id)}">Start a new playthrough</button>${startChoices}</div>`;
+  const actions = customize ? `<div class="hv-actions"><button class="app-primary" data-custom="1">Customize</button><button class="app-quiet" data-close="1">Not now</button></div><p class="small muted">You can update your playthrough at any time using Customize on the Journey or Dex tab.</p>` : `<div class="hv-actions start-choices"><button class="app-primary" data-confirmrun="${esc(id)}">Start a new playthrough</button>${isPk(id) ? "" : importChoice}${browseChoice}</div>`;
   return `<div class="pickbody" data-game="${esc(id)}"><span class="gb"><span class="bx">${cover(v, "", "")}</span></span><h2 class="lg" id="sheet-title">${customize ? "Customize your " : "Start "}${title}${customize ? " playthrough?" : "?"}</h2>${actions}</div>`;
 };
 export const dash: { slot?: string; shelf: string } = { shelf: "Unplayed" };
@@ -124,8 +125,10 @@ const lastPlayed = (iso: string) => {
         : `on ${new Date(iso).toLocaleDateString()}`;
 };
 const champion = (s: Summary) => s.badges.includes("Elite Four");
+// Pokopia has no badges, sharing or save refresh yet.
+const isPk = (version: string) => version === "pokopia";
 const ptMenu = (row: RunRow, v: (typeof VERSIONS)[VersionId]) =>
-  `<details class="ptmenu"><summary data-k="run-options-${row.id}" aria-label="More options for ${v.name}">···</summary><div class="menu">${!isGuest() ? `<button data-journal="${row.id}" data-k="journal-${row.id}">Journal</button>` : ""}<button data-download="playthrough" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download playthrough (CSV)</button><button data-download="journal" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download journal (CSV)</button><button data-act="share" data-run="${row.id}" data-k="share-menu-${row.id}" aria-haspopup="dialog"><span class="shared">${shareLabel(row.id)}</span></button><button data-refresh="${row.id}">Refresh from a save</button><button data-startsheet="${row.id}">Change start date</button><button data-delrun="${row.id}">Delete playthrough</button></div></details>`;
+  `<details class="ptmenu"><summary data-k="run-options-${row.id}" aria-label="More options for ${v.name}">···</summary><div class="menu">${!isGuest() ? `<button data-journal="${row.id}" data-k="journal-${row.id}">Journal</button>` : ""}${isPk(row.version) ? "" : `<button data-download="playthrough" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download playthrough (CSV)</button><button data-download="journal" data-export-run="${row.id}" ${ui.export ? "disabled" : ""}>Download journal (CSV)</button><button data-act="share" data-run="${row.id}" data-k="share-menu-${row.id}" aria-haspopup="dialog"><span class="shared">${shareLabel(row.id)}</span></button><button data-refresh="${row.id}">Refresh from a save</button>`}<button data-startsheet="${row.id}">Change start date</button><button data-delrun="${row.id}">Delete playthrough</button></div></details>`;
 const meter = (n: number, of: number) =>
   `<span class="meter" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 const badgeGroups = (p: Pack): [string, string[][]][] => [
@@ -164,9 +167,9 @@ function resumeCard(row: RunRow, r: Summary, at: string) {
     groups = badgeGroups(p),
     next = groups.flatMap(([, list]) => list).find((b) => !has.has(b[0]));
   return `<article class="pane save" data-game="${row.version}" aria-labelledby="pane-title">
-    <div class="hd">${cover(v, "box", "")}<div class="tt"><h2 class="lg" id="pane-title">${v.name}${plat(v)}</h2><p class="sub"><span class="reg">${p.region}</span>${champion(r) ? `<span class="champ">Champion</span>` : ""}<span class="dates"><span>Started <b>${longDay(startDay(row))}</b></span><span>Last played <b>${lastPlayed(at).replace(/^on /, "")}</b></span></span></p></div><div class="act"><button class="sharebtn" type="button" data-act="share" data-run="${row.id}" data-k="share-${row.id}" aria-haspopup="dialog">${SHARE_ICON}<span>${shareLabel(row.id)}</span></button><button class="go lg" data-switch="${row.id}" data-k="continue" aria-label="Continue ${v.name}">Continue</button>${ptMenu(row, v)}</div></div>
+    <div class="hd">${cover(v, "box", "")}<div class="tt"><h2 class="lg" id="pane-title">${v.name}${plat(v)}</h2><p class="sub"><span class="reg">${p.region}</span>${champion(r) ? `<span class="champ">Champion</span>` : ""}<span class="dates"><span>Started <b>${longDay(startDay(row))}</b></span><span>Last played <b>${lastPlayed(at).replace(/^on /, "")}</b></span></span></p></div><div class="act">${isPk(row.version) ? "" : `<button class="sharebtn" type="button" data-act="share" data-run="${row.id}" data-k="share-${row.id}" aria-haspopup="dialog">${SHARE_ICON}<span>${shareLabel(row.id)}</span></button>`}<button class="go lg" data-switch="${row.id}" data-k="continue" aria-label="Continue ${v.name}">Continue</button>${ptMenu(row, v)}</div></div>
     ${r.party.length ? `<div class="pty">${r.party.map((m) => `<img src="${imageUrl(`/sprites/${p.art}/${m.shiny ? "shiny/" : ""}${m.n}.png`)}" alt="${esc(m.nick || byN[m.n]?.name || "")}" width="96" height="96">`).join("")}</div>` : ""}
-    <div class="bl"><div><p class="num"><span><b>${badgeCount(row.version, r)}</b> / ${groups.flatMap(([, l]) => l).length} ${badgesWord(p)}</span></p>${groups
+    <div class="bl">${isPk(row.version) ? "" : `<div><p class="num"><span><b>${badgeCount(row.version, r)}</b> / ${groups.flatMap(([, l]) => l).length} ${badgesWord(p)}</span></p>${groups
       .map(
         ([label, list]) =>
           `<div class="case" role="group" aria-label="${label}">${list
@@ -177,16 +180,17 @@ function resumeCard(row: RunRow, r: Summary, at: string) {
             )
             .join("")}</div>`,
       )
-      .join("")}</div>
-    <div><p class="num"><span><b>${r.caught}</b> / ${p.national} caught</span><span>${Math.round((r.caught / p.national) * 100)}%</span></p>${meter(r.caught, p.national)}</div></div></article>`;
+      .join("")}</div>`}
+    <div><p class="num"><span><b>${r.caught}</b> / ${p.national} ${isPk(row.version) ? "Befriended" : "caught"}</span><span>${Math.round((r.caught / p.national) * 100)}%</span></p>${meter(r.caught, p.national)}</div></div></article>`;
 }
 const slotButton = (row: RunRow, r: Summary, at: string, on: boolean) => {
   const v = verOf(row.version);
   return `<button class="pslot" data-slot="${row.id}" data-k="slot-${row.id}" data-game="${row.version}" aria-pressed="${on}"><span class="cv">${cover(v, "", "")}</span><span class="nm"><b class="lg">${v.name}${plat(v)}</b><span class="sub">${v.pack.region} · ${when(at)}</span>${meter(r.caught, v.pack.national)}</span></button>`;
 };
-const stats = (rows: { r: Summary }[]) => {
+const stats = (rows: { row: RunRow; r: Summary }[]) => {
   const champs = rows.filter((x) => champion(x.r)).length;
-  return `<p class="stats"><span class="stat"><b>${rows.length}</b> playthrough${rows.length === 1 ? "" : "s"}</span>${champs ? `<span class="stat"><b>${champs}</b> Champion</span>` : ""}<span class="stat"><b>${rows.reduce((n, x) => n + x.r.caught, 0)}</b> caught</span></p>`;
+  const pk = rows.filter((x) => isPk(x.row.version)), sum = (l: typeof rows) => l.reduce((n, x) => n + x.r.caught, 0);
+  return `<p class="stats"><span class="stat"><b>${rows.length}</b> playthrough${rows.length === 1 ? "" : "s"}</span>${champs ? `<span class="stat"><b>${champs}</b> Champion</span>` : ""}${pk.length < rows.length ? `<span class="stat"><b>${sum(rows) - sum(pk)}</b> caught</span>` : ""}${pk.length ? `<span class="stat"><b>${sum(pk)}</b> Befriended</span>` : ""}</p>`;
 };
 const signInNote = () =>
   bridge.auth.isAuthenticated
@@ -212,7 +216,7 @@ export function switcher(id?: string | null) {
       const v = verOf(row.version),
         b = badgeCount(row.version, r),
         on = row.id === id;
-      return `<button data-switch="${row.id}" data-stay="1" data-k="gsw"${on ? ` aria-current="true"` : ""}>${cover(v, "", "")}<span class="grow">${v.name}${v.platform ? ` <span class="tag plain">${v.platform}</span>` : ""}<small>${r.caught} caught · ${b} ${badgesWord(v.pack, b)}</small></span>${on ? `<span class="gtick" aria-hidden="true">✓</span>` : ""}</button>`;
+      return `<button data-switch="${row.id}" data-stay="1" data-k="gsw"${on ? ` aria-current="true"` : ""}>${cover(v, "", "")}<span class="grow">${v.name}${v.platform ? ` <span class="tag plain">${v.platform}</span>` : ""}<small>${isPk(row.version) ? `${r.caught} Befriended` : `${r.caught} caught · ${b} ${badgesWord(v.pack, b)}`}</small></span>${on ? `<span class="gtick" aria-hidden="true">✓</span>` : ""}</button>`;
     })
     .join(
       "",
@@ -261,7 +265,7 @@ function exportChips() {
     `<button class="chip" data-download="${kind}" data-k="dl-${kind}" ${off}>${ui.export?.kind === kind ? exportLabel() : label}</button>`;
   return (
     chip("json", "Download my data") +
-    chip("csv", "Download caught Pokémon (CSV)")
+    (bridge.runs?.some((row) => !isPk(row.version)) ? chip("csv", "Download caught Pokémon (CSV)") : "")
   );
 }
 const exportError = () =>

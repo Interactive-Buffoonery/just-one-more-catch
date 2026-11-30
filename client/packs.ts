@@ -2,6 +2,7 @@ import { JOHTO_BADGES, kantoBadges, RS_BADGES, EMERALD_BADGES, BW_BADGES, XY_BAD
 // Everything that differs between games. Encounter data is generated per pack
 // and loaded only when a playthrough of that game is opened.
 import type { VersionId } from "../shared/versions";
+import type { PokopiaData } from "./data/pokopia";
 
 export type GameData = {
   chapters: {
@@ -21,6 +22,7 @@ export type GameData = {
     by?: string;
   }[];
   dex: any[];
+  pokopia?: PokopiaData;
 };
 export type Pack = {
   load: () => Promise<GameData>;
@@ -434,6 +436,21 @@ const ORAS: Pack = {
   boxes: [31, 30],
 };
 
+// Pokédex only: no chapters, badges, boxes or Journey.
+export const POKOPIA: Pack = {
+  load: () => import("./data/pokopia").then((m) => ({ chapters: [], events: [], dex: [], pokopia: m.default })),
+  art: "pokopia",
+  region: "Pokopia",
+  regional: 300,
+  national: 300,
+  start: "",
+  starters: [],
+  badges: [],
+  kit: [],
+  hm: {},
+  boxes: [0, 0],
+};
+
 export const VERSIONS: Record<VersionId, Version> = {
   "omega-ruby": {
     name: "Omega Ruby", short: "OR", code: "o", gen: "Gen 6",
@@ -595,6 +612,10 @@ export const VERSIONS: Record<VersionId, Version> = {
     platform: "Switch", cover: "lgs", pack: FRLG, other: "FireRed (Switch)",
     ring: ["grass", "bug"],
   },
+  pokopia: {
+    name: "Pokopia", short: "PKP", code: "K", gen: "Spin-off",
+    cover: "pokopia", pack: POKOPIA, ring: ["normal", "grass"],
+  },
 };
 
 export type Soon = { name: string; short: string; color: string; region: string };
@@ -620,4 +641,5 @@ export const CONSOLES: { name: string; tag: string; titles: (VersionId | Soon)[]
     ["ultrasun", "ultramoon"],
   ] },
   { name: "Nintendo Switch", tag: "Switch", titles: [["firered-switch", "leafgreen-switch"]] },
+  { name: "Nintendo Switch 2", tag: "Switch 2", titles: [["pokopia"]] },
 ];

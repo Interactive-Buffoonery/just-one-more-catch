@@ -5,7 +5,7 @@ import { components, internal } from "./_generated/api";
 import { mine } from "./runs";
 import { rememberIdentity } from "./auth";
 import { touchQuota } from "./quotaKeys";
-import { canonical, projectionOf, validateProjection, type ShareProjection } from "../shared/share-projection";
+import { canonical, POKOPIA_SHARING_UNSUPPORTED, projectionOf, validateProjection, type ShareProjection } from "../shared/share-projection";
 import type { VersionId } from "../shared/versions";
 
 export const projectionValidator = v.object({
@@ -42,6 +42,7 @@ export const commit = internalMutation({
   returns: statusValidator,
   handler: async (ctx, { runId, projection, expectedRevision, token, replace }): Promise<ShareStatus> => {
     const run = await mine(ctx, runId);
+    if (run.version === "pokopia") throw new ConvexError(POKOPIA_SHARING_UNSUPPORTED);
     await rememberIdentity(ctx);
     checkRevision(run.shareRevision, expectedRevision);
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("Invalid share token");

@@ -117,4 +117,5 @@ export const MILESTONES = {
   "ultramoon": (USUM_BADGES).map((b) => b[0]),
   "firered-switch": (kantoBadges("Koga", "Giovanni")).map((b) => b[0]),
   "leafgreen-switch": (kantoBadges("Koga", "Giovanni")).map((b) => b[0]),
+  "pokopia": [] as string[],
 };

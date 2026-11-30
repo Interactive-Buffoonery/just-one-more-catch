@@ -6,7 +6,7 @@ import { MAX_RUN_BYTES, MAX_RUNS, runBytes } from "../shared/limits";
 import { summarize } from "../shared/summary";
 import { VERSION_IDS } from "../shared/versions";
 import { isAvatar } from "../shared/avatars";
-import { importCaughtState, validateImportId, validateImportStart, validateSaveLink, mergeSaveLink, mergeCaughtState, sameSaveLink, unmergeCaughtState, DIFFERENT_SAVE, RUN_MOVED } from "../shared/save-import";
+import { importCaughtState, validateImportId, validateImportStart, validateSaveLink, mergeSaveLink, mergeCaughtState, sameSaveLink, unmergeCaughtState, DIFFERENT_SAVE, RUN_MOVED, POKOPIA_SAVE_UNSUPPORTED } from "../shared/save-import";
 import { saveLink } from "./schema";
 
 import { sendContact } from "./contactSpam";
@@ -311,6 +311,7 @@ export const undoRefresh = mutation({
   returns: v.null(),
   handler: async (ctx, { id, added, startedAt, link, expectedUserId }) => {
     const run = await mine(ctx, id, expectedUserId);
+    if (run.version === "pokopia") throw new ConvexError(POKOPIA_SAVE_UNSUPPORTED);
     validateImportStart(startedAt);
     if (link) validateSaveLink(link);
     const state = unmergeCaughtState((await stateOf(ctx, run._id))?.state ?? "{}", added);

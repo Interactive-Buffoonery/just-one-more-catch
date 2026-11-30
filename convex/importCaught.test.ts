@@ -11,6 +11,13 @@ const importId = "d60f37e5-bef7-4e53-8726-1c964120c460";
 const identity = { subject: "first-user", tokenIdentifier: "issuer|first-user", sid: "sess_test" };
 
 describe("caught-list imports", () => {
+  it("rejects Pokopia save imports", async () => {
+    const account = convexTest(schema, modules).withIdentity(identity);
+    await expect(account.mutation(api.runs.importCaught, { importId, version: "pokopia", caught: [1] }))
+      .rejects.toThrow("Save imports and refreshes are unavailable for Pokémon Pokopia.");
+    expect(await account.query(api.runs.list, {})).toEqual([]);
+  });
+
   it("creates one owned playthrough and its initial state together", async () => {
     const t = convexTest(schema, modules);
     const account = t.withIdentity(identity);

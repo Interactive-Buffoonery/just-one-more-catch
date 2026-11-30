@@ -1,7 +1,9 @@
 import { MAX_RUN_BYTES, runBytes } from "./limits.ts";
 import { VERSION_IDS, type VersionId } from "./versions.ts";
 
-export const IMPORT_SPECIES_LIMITS: Record<VersionId, number> = {
+type ImportVersion = Exclude<VersionId, "pokopia">;
+
+export const IMPORT_SPECIES_LIMITS: Record<ImportVersion, number> = {
   x: 721,
   y: 721,
   "black-2": 649,
@@ -45,8 +47,9 @@ export function validateImportStart(startedAt: number | undefined): void {
 }
 
 export function importCaughtState(version: string, caught: readonly number[]): string {
+  if (version === "pokopia") throw new Error(POKOPIA_SAVE_UNSUPPORTED);
   if (!(VERSION_IDS as readonly string[]).includes(version)) throw new Error("Unknown game");
-  const limit = IMPORT_SPECIES_LIMITS[version as VersionId];
+  const limit = IMPORT_SPECIES_LIMITS[version as ImportVersion];
   if (
     caught.length > limit ||
     caught.some((n) => !Number.isInteger(n) || n < 1 || n > limit) ||
@@ -58,6 +61,7 @@ export function importCaughtState(version: string, caught: readonly number[]): s
 export type SaveLink = { salt: string; fingerprint: string; playSeconds?: number };
 export const DIFFERENT_SAVE = "Different save";
 export const RUN_MOVED = "This playthrough moved";
+export const POKOPIA_SAVE_UNSUPPORTED = "Save imports and refreshes are unavailable for Pokémon Pokopia.";
 
 export function validateSaveLink(link: SaveLink): void {
   if (!link || !/^[0-9a-f]{32}$/.test(link.salt) ||

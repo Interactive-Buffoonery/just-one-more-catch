@@ -1048,3 +1048,76 @@ button.spot.pick { width:100%; background:none; border:0; border-top:1px solid v
 @keyframes nope{20%,60%{translate:-4px}40%,80%{translate:4px}}
 @media (prefers-reduced-motion:no-preference){.nope{animation:nope .3s}}
 @media (width>=960px){.gline{width:fit-content;gap:12px}}
+/* Pokopia */
+.pk .sprite,.pksheet .sprite{image-rendering:auto}
+.pk .mon .sprite{width:100%;height:100%}
+.tabbar.three{grid-template-columns:repeat(3,1fr)}
+.pk .bf{color:var(--gold-ink);margin-left:4px}
+.seg3.dexmode{display:grid;grid-auto-columns:1fr;margin-top:14px}
+.seg3.dexmode button{display:grid;gap:1px;justify-items:center;padding:6px 4px;min-height:48px}
+.seg3.dexmode small{font-size:11.5px;font-weight:700;color:var(--soft)}
+.pk .dextop{margin-bottom:14px}
+.toolrow{display:flex;gap:8px;flex:1 1 100%;min-width:0}
+.app .toolrow .quietbtn{margin:0;white-space:nowrap}
+.toolrow .many{margin-left:auto}
+.app .toolrow .chip{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.toolrow .chip .cut{overflow:hidden;text-overflow:ellipsis}
+.filthead{display:flex;align-items:center;gap:10px;padding:0 2px 10px}
+.filthead .grow{flex:1;min-width:0}
+.filthead .hn{display:block;font-weight:800;font-size:16px}
+.filthead .k,.pkrow .sub{display:block;font-size:12px;font-weight:800;color:var(--soft)}
+.filthead .k{letter-spacing:.04em;text-transform:uppercase}
+.pklist{display:grid;gap:6px}
+.pkrow{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:14px;padding:8px 10px;min-width:0}
+.pkrow.dim{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.pkrow.dim .mon{opacity:.6;filter:grayscale(.5)}
+.pkmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.app button.pkmain{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left}
+.pkrow .mon{width:46px;height:46px;border-color:var(--line)}
+.pkrow .grow{flex:1;min-width:0}
+.pkrow .name{display:block;font-weight:800;font-size:15px;line-height:1.25}
+.pkrow .num{font-weight:600;font-size:12px;color:var(--soft);margin-left:6px}
+.pkrow .sub{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pkrow .sub .more{font-weight:800}
+.app .pkrow .ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--soft);background:none;color:transparent;font-weight:900;font-size:16px}
+.app .pkrow .ck[aria-pressed=true]{background:var(--teal);border-color:transparent;color:var(--bg)}
+.pksheet .search{margin-bottom:10px}
+.app .habrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;color:var(--ink);text-align:left;font:inherit}
+.habrow:first-child{border-top:0}
+.habrow[hidden]{display:none}
+.habrow .grow{flex:1;min-width:0}
+.habrow .hn{display:block;font-weight:800;font-size:14px}
+.habrow:disabled .hn{color:var(--soft)}
+.minis{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.mini{width:26px;height:26px;object-fit:contain}
+.mini.off{filter:grayscale(1) brightness(.6);opacity:.6}
+.hc{font-size:12.5px;color:var(--soft);font-weight:700;white-space:nowrap}
+.hc b{color:var(--ink)}
+.habart{display:block;object-fit:cover;background:var(--line)}
+.habart.th{width:64px;height:45px;border-radius:9px;flex:none}
+.habart.hero{width:100%;height:auto;aspect-ratio:300/209;border-radius:16px}
+.app button.filthead{width:100%;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+.filthead .chev,.habspot .chev{width:10px;flex:none;transform:rotate(-90deg);color:var(--soft)}
+.habcard,.ings,.habmons{padding:0 14px}
+.app .habspot{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;color:var(--ink);text-align:left;font:inherit}
+.habspot:first-child{border-top:0}
+.habspot .grow{flex:1;min-width:0}
+.habspot .pn{display:block}
+.habspot .tags{margin-top:4px}
+.habhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:12px 0 2px}
+.habhead h2{margin:0}
+.habhead .k{font-size:12px;font-weight:800;color:var(--soft);letter-spacing:.04em;text-transform:uppercase}
+.ingrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-weight:700;font-size:14.5px}
+.ingrow:first-child{border-top:0}
+.ingrow .grow{flex:1;min-width:0}
+.ingrow b{font-weight:800}
+.habmons .pkrow{background:none;box-shadow:none;border-radius:0;border-top:1px solid var(--line);padding:8px 0}
+.habmons .pkrow:first-child{border-top:0}
+.habmons .got{flex:none;padding:0 6px;color:var(--teal);font-weight:900;font-size:16px}
+.condrow{display:flex;align-items:center;gap:12px}
+.condrow .ck{flex:none;width:64px;font-size:12px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.pkforms{display:flex;flex-wrap:wrap;gap:12px;padding:10px 14px}
+.pkform{display:grid;justify-items:center;gap:2px;font-weight:700;font-size:13px}
+.pkform .sprite{width:56px;height:56px}
+.dexsheet .hv-actions .bfbtn[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal);color:var(--ink)}
+@media (min-width:960px){.pklist{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.seg3.dexmode{display:inline-grid;min-width:480px}.dextools.pk3 .search{flex:1 1 0}.toolrow{flex:0 0 auto}}

@@ -57,7 +57,8 @@ function measure(file) {
 }
 
 const fit = JSON.parse(readFileSync('client/data/sprite-fit.ts', 'utf8').match(/export default (\{.*\}) as /)[1]);
-const packs = [...readFileSync('client/packs.ts', 'utf8').matchAll(/\bart: "(\w+)"/g)].map((m) => m[1]);
+// Pokopia art is WebP from PokopiAPI with no ring, so it has no zoom to check.
+const packs = [...readFileSync('client/packs.ts', 'utf8').matchAll(/\bart: "(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'pokopia');
 assert(packs.length, 'no sprite sets found in client/packs.ts');
 assert(readFileSync('client/styles.css', 'utf8').includes(`var(--z,${ZOOM}%)`), 'ring zoom in styles.css no longer matches ZOOM');
 let count = 0;

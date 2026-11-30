@@ -19,6 +19,24 @@ async function fixture() {
 }
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
+test("Pokopia progress cannot be published, replaced, or read as a share", async () => {
+  const t = setup(), owner = t.withIdentity(identity("A"));
+  const runId = await owner.mutation(api.runs.create, { version: "pokopia" }) as Id<"runs">;
+  const projection = { v: 1 as const, game: "pokopia", caught: [1], badges: [] };
+  const input = { runId, projection, expectedRevision: 0 };
+  await owner.mutation(api.runs.save, { id: runId, state: '{"caught":[1]}' });
+  for (const action of [api.shares.publish, api.shares.replace])
+    await expect(owner.action(action, input)).rejects.toThrow("Sharing is unavailable for Pokémon Pokopia.");
+  expect(await t.run(ctx => ctx.db.query("shares").take(1))).toEqual([]);
+
+  const token = "a".repeat(43);
+  await t.run(async ctx => {
+    const createdAt = Date.now();
+    await ctx.db.insert("shares", { runId, owner: identity("A").tokenIdentifier, token, projection, createdAt, updatedAt: createdAt });
+  });
+  expect(await owner.query(api.shares.status, { runId })).toMatchObject({ projection: null });
+});
+
 test("sharing is opt-in and all owner operations reject other accounts and guests", async () => {
   const { t, owner, runId, input } = await fixture();
   expect(await owner.query(api.shares.status, { runId })).toEqual({ token: null, projection: null, revision: 0 });

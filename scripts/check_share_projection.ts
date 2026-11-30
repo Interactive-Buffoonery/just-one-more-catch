@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { projectionOf, validateProjection, canonical, SHARE_MAX_BYTES } from "../shared/share-projection.ts";
-import { VERSION_IDS } from "../shared/versions.ts";
+import { VERSION_IDS as ALL_IDS } from "../shared/versions.ts";
 import { MILESTONES } from "../shared/milestones.ts";
 import { IMPORT_SPECIES_LIMITS } from "../shared/save-import.ts";
 import { existsSync } from "node:fs";
+
+// Pokopia has no sharing yet
+const VERSION_IDS = ALL_IDS.filter((g) => g !== "pokopia");
 const p = projectionOf(JSON.stringify({ caught: [3, 1, 3], badges: ["Zephyr", "Elite Four", "../../x"], mons: [{ nick: "private", shiny: true }] }), "heartgold");
 assert.deepEqual(p, { v: 1, game: "heartgold", caught: [1, 3], badges: ["Zephyr"] });
 assert(!canonical(p).includes("private"));
