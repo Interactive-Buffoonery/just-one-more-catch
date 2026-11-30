@@ -276,6 +276,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 [data-game=alpha-sapphire]{--g:#79a3e3;--g-deep:#2f5da3}
 [data-game=sun]{--g:#f7b864;--g-deep:#c47b22}
 [data-game=moon]{--g:#ae9fe8;--g-deep:#6b5bb8}
+[data-game=pokopia]{--g:#9fd98a;--g-deep:#4f9a5a}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 12px}
 .dash>h1.lg{font-size:clamp(28px,6vw,40px);line-height:1;margin:8px 0 18px}
 .dash>.chip{grid-column:3;grid-row:1}
