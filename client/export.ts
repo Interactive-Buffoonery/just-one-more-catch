@@ -16,10 +16,13 @@ export async function fetchStates(
     openId = run?.id,
     open = run && dumpRun(R()),
     out: string[] = [];
+  const checkCurrent = () => {
+    if (!current()) throw new Error("Account changed");
+  };
   const one = (id: string): Promise<string> =>
     withTimeout(get(id), 20000, "Timed out").catch(() =>
       tick(500).then(() => {
-        if (!current()) throw new Error("Account changed");
+        checkCurrent();
         return withTimeout(get(id), 20000, "Timed out");
       }),
     );
@@ -30,9 +33,9 @@ export async function fetchStates(
     while (!failed && next < rows.length) {
       const i = next++;
       try {
-        if (!current()) throw new Error("Account changed");
+        checkCurrent();
         out[i] = rows[i].id === openId ? open! : await one(rows[i].id);
-        if (!current()) throw new Error("Account changed");
+        checkCurrent();
         onStep(++done);
       } catch {
         failed = true;
