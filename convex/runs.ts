@@ -31,6 +31,12 @@ const ownedBy = (ctx: QueryCtx, who: string) =>
     .withIndex("by_owner", (q) => q.eq("owner", who))
     .take(MAX_RUNS);
 
+const existingImport = (ctx: QueryCtx, who: string, importId: string) =>
+  ctx.db
+    .query("runs")
+    .withIndex("by_owner_importId", (q) => q.eq("owner", who).eq("importId", importId))
+    .unique();
+
 const stateOf = (ctx: QueryCtx, run: Id<"runs">) =>
   ctx.db
     .query("states")
@@ -99,9 +105,7 @@ export const create = mutation({
     if (guestId !== undefined) {
       if (!/^local-[a-zA-Z0-9_-]{1,100}$/.test(guestId)) throw new Error("Invalid guest playthrough");
       importId = "guest:" + guestId;
-      const existing = await ctx.db.query("runs")
-        .withIndex("by_owner_importId", q => q.eq("owner", who).eq("importId", importId))
-        .unique();
+      const existing = await existingImport(ctx, who, importId);
       if (existing) {
         if (existing.version !== version) throw new ConvexError("SAVE_CONFLICT");
         if (!sameSaveLink(existing.saveLink, link)) {
@@ -131,9 +135,7 @@ export const importCaught = mutation({
     validateImportId(importId);
     validateImportStart(startedAt);
     const state = importCaughtState(version, caught);
-    const existing = await ctx.db.query("runs")
-      .withIndex("by_owner_importId", (q) => q.eq("owner", who).eq("importId", importId))
-      .unique();
+    const existing = await existingImport(ctx, who, importId);
     if (existing) {
       if (!sameSaveLink(existing.saveLink, link) || existing.version !== version || (await stateOf(ctx, existing._id))?.state !== state || existing.startedAt !== startedAt)
         throw new Error("Import ID already used for another playthrough");
