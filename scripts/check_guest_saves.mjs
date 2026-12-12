@@ -20,7 +20,7 @@ try {
   const phone = await context.newPage();
   await phone.addInitScript(() => {
     if (!localStorage.getItem("jomc.guest")) localStorage.setItem("jomc.guest", JSON.stringify([
-      { id: "local-test", version: "red", createdAt: "2026-01-01T00:00:00Z", state: "{}" },
+      { id: "local-test", movedTo: "cloud-1", moveOwner: "A", version: "red", createdAt: "2026-01-01T00:00:00Z", state: "{}" },
     ]));
   });
   await phone.goto(url);
@@ -40,8 +40,20 @@ try {
   await desktop.setViewportSize({ width: 1280, height: 900 });
   await desktop.goto(url);
   await desktop.waitForSelector("#dexq");
+  await phone.evaluate(() => new Promise(ready => {
+    navigator.locks.request("jomc.guest", () => new Promise(resolve => {
+      window.releaseLock = resolve;
+      ready();
+    }));
+  }));
   await mark(phone, 4);
+  await phone.locator("[data-signinsheet]:visible").first().click();
+  await phone.getByText(/still saving/i).waitFor();
+  await phone.evaluate(() => window.releaseLock());
   await phone.waitForFunction(() => JSON.parse(JSON.parse(localStorage["jomc.guest"])[0].state).caught?.includes(4));
+  await phone.getByText(/still saving/i).waitFor({state:"hidden"});
+  assert.equal(await phone.locator("#sheet[open]").count(), 0);
+  console.log("Delayed save completed without opening sign-in after timeout");
   await mark(desktop, 7);
   await desktop.getByText(/changed in another tab/).waitFor();
   assert.deepEqual(await caught(desktop), [4]);

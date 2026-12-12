@@ -154,7 +154,7 @@ export function withGuest(b: Bridge, refresh: () => void): Bridge {
       await changeGuestRows(() => {
         const rows = readGuestRows();
         const row = rows.find((r) => r.id === id);
-        if (!row || row.movedTo) throw new Error("SAVE_CONFLICT");
+        if (!row) throw new Error("SAVE_CONFLICT");
         if (expectedState !== undefined && row.state !== expectedState && row.state !== state)
           throw new Error("SAVE_CONFLICT");
         const updatedAt = new Date().toISOString();

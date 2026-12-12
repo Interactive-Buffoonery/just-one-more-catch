@@ -574,6 +574,18 @@ async function flushSave() {
     return false;
   }
 }
+async function saveBeforeLeaving() {
+  const current = run;
+  try {
+    return await withTimeout(flushSave(), 3000, "Saving timed out");
+  } catch {
+    if (current === run) {
+      showSaveError("Still saving. Check your connection and try again.");
+      $("#view [role=alert]")?.scrollIntoView({ block: "center" });
+    }
+    return false;
+  }
+}
 async function saveBeforeImport() {
   if (!await withTimeout(flushSave(), 30000, "Saving timed out")) throw new Error("Couldn't save playthrough");
 }
@@ -772,13 +784,13 @@ async function onClick(e: MouseEvent) {
     return;
   }
   if (d.signinsheet) {
-    if (!await flushSave()) return;
+    if (!await saveBeforeLeaving()) return;
     openSheet({ kind: "signin", k: d.k });
     return;
   }
   if (d.signout) {
     $("#sheet").close();
-    if (!await flushSave()) return;
+    if (!await saveBeforeLeaving()) return;
     closeRun();
     bridge.signOut();
     return;
@@ -835,22 +847,25 @@ async function onClick(e: MouseEvent) {
     t.disabled = true;
     creating = true;
     try {
-      if (!await flushSave()) {
+      if (!await saveBeforeLeaving()) {
         $("#sheet").close();
         return;
       }
       pendingRun = await bridge.createRun(d.confirmrun);
       refresh();
-    } catch {
+    } catch (error) {
       t.disabled = false;
-      flash(`${verOf(d.confirmrun).name} playthrough didn't start. Try again.`);
+      if (error instanceof Error && error.message === "STORAGE_FULL") {
+        $("#sheet").close();
+        flash("Your browser couldn’t save a new playthrough. Check your storage space and browser settings.");
+      } else flash(`${verOf(d.confirmrun).name} playthrough didn't start. Try again.`);
     } finally {
       creating = false;
     }
     return;
   }
   if (d.switch) {
-    if (!await flushSave()) return;
+    if (!await saveBeforeLeaving()) return;
     const row = bridge.runs?.find((r) => r.id === d.switch);
     if (row) {
       if (row.id !== run?.id) useRun(row, !d.stay);
@@ -861,7 +876,7 @@ async function onClick(e: MouseEvent) {
     return;
   }
   if (d.refresh) {
-    if (!await flushSave()) return;
+    if (!await saveBeforeLeaving()) return;
     refreshTarget = d.refresh;
     ui.tab = "import";
     ui.undo = null;
@@ -879,7 +894,7 @@ async function onClick(e: MouseEvent) {
     return;
   }
   if (d.reload) {
-    if (!await flushSave()) return;
+    if (!await saveBeforeLeaving()) return;
     location.reload();
     return;
   }
@@ -910,7 +925,7 @@ async function onClick(e: MouseEvent) {
         openSheet({ kind: "journal", k: tab === "journey" ? "journal" : `run-options-${row.id}` });
     };
     if (run?.id === row.id) ready();
-    else if (await flushSave() && owner === bridge.auth.userId) useRun(row, false, false, ready);
+    else if (await saveBeforeLeaving() && owner === bridge.auth.userId) useRun(row, false, false, ready);
     return;
   }
   if (d.startsheet) {
