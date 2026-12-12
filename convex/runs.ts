@@ -234,10 +234,11 @@ export const prepareAccountDeletion = mutation({
 });
 
 export const deleteAccount = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { expectedUserId: v.optional(v.string()) },
+  handler: async (ctx, { expectedUserId }) => {
     const me = await identityOf(ctx);
     if (!me) throw new Error("Sign in first");
+    if (expectedUserId !== undefined && me.subject !== expectedUserId) throw new Error("Account changed");
     const who = me.tokenIdentifier;
     if ((await accountOf(ctx, who))?.deleting) return;
     await rememberIdentity(ctx);

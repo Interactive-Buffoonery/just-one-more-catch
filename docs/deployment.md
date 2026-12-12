@@ -33,8 +33,10 @@ How justonemorecatch.app is set up and deployed.
 Subscribe Clerk to `user.deleted` at the corresponding Convex site’s
 `/clerk-webhook` endpoint in each environment. Set `CLERK_WEBHOOK_SECRET`
 in Convex to that endpoint’s signing secret. The app records the account
-mapping before asking Clerk to delete the user. The signed event starts
-cleanup of playthroughs and shared links. Check failed deliveries in Clerk
+mapping before asking Clerk to delete the user. After Clerk confirms deletion, the
+app asks Convex to remove playthroughs and shared links on the original
+connection. The signed event also starts cleanup if the browser closes or
+the session ends before the request arrives. Check failed deliveries in Clerk
 and retry them after fixing any configuration errors.
 
 ## Turnstile

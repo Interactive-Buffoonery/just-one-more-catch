@@ -161,8 +161,8 @@ async function startTracker() {
     storePairCode(null);
   };
 
-  // Keep retries bound to the session that confirmed the import.
-  async function pinned<T>(call: (c: InstanceType<typeof ConvexClient>) => Promise<T>, timeout: string) {
+  // Keep retries bound to the session that confirmed the action.
+  function sessionClient() {
     const session = clerk?.session, target = auth.userId;
     if (!session || !target || !auth.isAuthenticated) throw new Error("Sign in first");
     const client = new ConvexClient(import.meta.env.VITE_CONVEX_URL);
@@ -170,6 +170,11 @@ async function startTracker() {
       clerk?.user?.id === target && clerk.session?.id === session.id
         ? sessionToken({ session }, forceRefreshToken)
         : Promise.resolve(null));
+    return client;
+  }
+
+  async function pinned<T>(call: (c: InstanceType<typeof ConvexClient>) => Promise<T>, timeout: string) {
+    const client = sessionClient();
     try {
       return await withTimeout(call(client), 30000, timeout);
     } finally {
@@ -276,10 +281,19 @@ async function startTracker() {
       const user = clerk?.user, session = clerk?.session;
       if (!user || !session || auth.userId !== user.id || !auth.isAuthenticated)
         throw new Error("Sign in first");
-      await pinned((c) => c.mutation(api.runs.prepareAccountDeletion, { expectedUserId: user.id }), "Deleting timed out");
-      if (clerk?.user?.id !== user.id || clerk.session?.id !== session.id)
-        throw new Error("Account changed");
-      await user.delete();
+      const client = sessionClient();
+      const args = { expectedUserId: user.id };
+      try {
+        await withTimeout(client.mutation(api.runs.prepareAccountDeletion, args), 30000, "Deleting timed out");
+        if (clerk?.user?.id !== user.id || clerk.session?.id !== session.id)
+          throw new Error("Account changed");
+        await user.delete();
+        // The signed webhook also handles cleanup if this session ends first.
+        await withTimeout(client.mutation(api.runs.deleteAccount, args), 5000, "Cleanup timed out")
+          .catch(() => console.warn("Account cleanup is waiting for the Clerk webhook."));
+      } finally {
+        void client.close().catch(() => {});
+      }
     },
     contact: async (input) => {
       const token = auth.isAuthenticated ? undefined : await (await import("./verification")).verificationToken("contact");
