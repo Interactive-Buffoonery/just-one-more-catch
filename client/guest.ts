@@ -1,5 +1,5 @@
 import { withTimeout } from "./async";
-import { replayPending } from "./pending-save";
+import { replayPending, transferBase } from "./pending-save";
 import { bridge, store } from "./game";
 import { Bridge, RunRow } from "./types";
 import { isAvatar } from "../shared/avatars";
@@ -9,7 +9,7 @@ import { summarize } from "../shared/summary";
 import { randomId, importCaughtState, validateImportId, validateImportStart, validateSaveLink, mergeSaveLink, mergeCaughtState, sameSaveLink, unmergeCaughtState, validLink, RUN_MOVED, type SaveLink } from "../shared/save-import";
 
 /* ---- Guest runs live in this browser until sign-in ---- */
-type GuestRow = Omit<RunRow, "summary"> & { state: string; saveLink?: SaveLink; movedTo?: string; moveOwner?: string; importStartedAt?: number };
+type GuestRow = Omit<RunRow, "summary"> & { state: string; saveLink?: SaveLink; movedTo?: string; moveOwner?: string; moveAttempt?: { base: string; sent: string }; importStartedAt?: number };
 const GUEST = "jomc.guest";
 const readGuestRows = (): GuestRow[] => {
   try {
@@ -223,15 +223,24 @@ export async function moveGuestRuns(
           const id = g.movedTo || await (raw.createGuestRun
             ? raw.createGuestRun(g.id, g.version, target, link)
             : raw.createRun(g.version, target, link));
+          let base = "{}";
+          if (g.movedTo && g.moveAttempt) {
+            const attempt = g.moveAttempt;
+            base = attempt.base === attempt.sent ? attempt.base
+              : transferBase(attempt, await withTimeout(raw.getState(id), 30000, "Moving timed out"));
+          }
+          if (!current()) break;
           await changeGuestRows(() => {
             const rows = readGuestRows();
             const latest = rows.find((r) => r.id === g.id);
             if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.createdAt !== g.createdAt)
               throw new Error("SAVE_CONFLICT");
-            setGuestRows(rows.map((r) => r.id === g.id ? { ...r, movedTo: id } : r));
+            const moveAttempt = { base, sent: g.state };
+            setGuestRows(rows.map((r) => r.id === g.id ? { ...r, movedTo: id, moveAttempt } : r));
           });
           if (!current()) break;
-          await withTimeout(raw.saveRun(id, g.state, target), 30000, "Moving timed out");
+          const save = base === "{}" ? raw.saveRun(id, g.state, target) : raw.saveRun(id, g.state, target, base);
+          await withTimeout(save, 30000, "Moving timed out");
           if (!current()) break;
           await withTimeout(raw.setStart(id, Date.parse(g.createdAt), target), 30000, "Moving timed out");
           if (!current()) break;

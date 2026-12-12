@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { expect, it } from "vitest";
 import { api } from "./_generated/api";
 import schema from "./schema";
+import { transferBase } from "../client/pending-save";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -29,4 +30,18 @@ it("resumes a guest transfer after a lost response without duplicating or resett
   expect(await a.mutation(api.runs.create, args)).toBe(id);
   expect(await a.query(api.runs.get, { id })).toBe('{"caught":[4]}');
   expect(await b.mutation(api.runs.create, { ...args, expectedUserId: "b" })).not.toBe(id);
+});
+
+it("resumes guest edits only when the last transfer explains the cloud state", async () => {
+  const account = convexTest(schema, modules).withIdentity({ sid: "sess_a", subject: "a" });
+  const id = await account.mutation(api.runs.create, { version: "red", guestId: "local-red" });
+  const attempt = { base: '{"caught":[1]}', sent: '{"caught":[1,4]}' };
+  const read = () => account.query(api.runs.get, { id });
+  await account.mutation(api.runs.save, { id, state: attempt.base });
+  expect(transferBase(attempt, await read())).toBe(attempt.base);
+  await account.mutation(api.runs.save, { id, state: attempt.sent, expectedState: attempt.base });
+  const edited = '{"caught":[1,4,7]}';
+  await account.mutation(api.runs.save, { id, state: edited, expectedState: transferBase(attempt, await read()) });
+  expect(await read()).toBe(edited);
+  expect(() => transferBase(attempt, edited)).toThrow("SAVE_CONFLICT");
 });
