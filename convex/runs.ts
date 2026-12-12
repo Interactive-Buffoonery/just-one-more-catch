@@ -88,14 +88,26 @@ export const get = query({
 });
 
 export const create = mutation({
-  args: { version: v.string(), expectedUserId: v.optional(v.string()), link: linkValidator },
-  handler: async (ctx, { version, expectedUserId, link }) => {
+  args: { version: v.string(), expectedUserId: v.optional(v.string()), link: linkValidator, guestId: v.optional(v.string()) },
+  handler: async (ctx, { version, expectedUserId, link, guestId }) => {
     if (link) validateSaveLink(link);
     const who = await owner(ctx, expectedUserId);
     await rememberIdentity(ctx);
     if (!(VERSION_IDS as readonly string[]).includes(version)) throw new Error("Unknown game");
+    let importId: string | undefined;
+    if (guestId !== undefined) {
+      if (!/^local-[a-zA-Z0-9_-]{1,100}$/.test(guestId)) throw new Error("Invalid guest playthrough");
+      importId = "guest:" + guestId;
+      const existing = await ctx.db.query("runs")
+        .withIndex("by_owner_importId", q => q.eq("owner", who).eq("importId", importId))
+        .unique();
+      if (existing) {
+        if (existing.version !== version || !sameSaveLink(existing.saveLink, link)) throw new ConvexError("SAVE_CONFLICT");
+        return existing._id as string;
+      }
+    }
     if ((await ownedBy(ctx, who)).length >= MAX_RUNS) throw new Error("Too many playthroughs");
-    return (await ctx.db.insert("runs", { owner: who, version, saveLink: link, summary: summarize("{}") })) as string;
+    return (await ctx.db.insert("runs", { owner: who, version, importId, saveLink: link, summary: summarize("{}") })) as string;
   },
 });
 

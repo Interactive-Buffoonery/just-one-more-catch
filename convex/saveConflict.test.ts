@@ -18,3 +18,15 @@ it("rejects a stale save while allowing a retry of the saved state", async () =>
   })).rejects.toMatchObject({ data: "SAVE_CONFLICT" });
   expect(await account.query(api.runs.get, { id })).toBe(state);
 });
+
+it("resumes a guest transfer after a lost response without duplicating or resetting progress", async () => {
+  const t = convexTest(schema, modules);
+  const a = t.withIdentity({ sid: "sess_a", subject: "a" });
+  const b = t.withIdentity({ sid: "sess_b", subject: "b" });
+  const args = { version: "red", guestId: "local-a", expectedUserId: "a" };
+  const id = await a.mutation(api.runs.create, args);
+  await a.mutation(api.runs.save, { id, state: '{"caught":[4]}' });
+  expect(await a.mutation(api.runs.create, args)).toBe(id);
+  expect(await a.query(api.runs.get, { id })).toBe('{"caught":[4]}');
+  expect(await b.mutation(api.runs.create, { ...args, expectedUserId: "b" })).not.toBe(id);
+});

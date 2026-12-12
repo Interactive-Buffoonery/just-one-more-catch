@@ -255,6 +255,7 @@ async function startTracker() {
     },
     signOut: () => void clerk?.signOut(),
     createRun: (version, expectedUserId, link) => convex.mutation(api.runs.create, { version, expectedUserId, link }),
+    createGuestRun: (guestId, version, expectedUserId, link) => convex.mutation(api.runs.create, { guestId, version, expectedUserId, link }),
     importRun: (version, caught, importId, startedAt, link) => pinned((c) =>
       c.mutation(api.runs.importCaught, { version, caught, importId, startedAt, link }), "Import timed out"),
     saveLinks: (version) => convex.query(api.runs.saveLinks, { version }),

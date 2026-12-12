@@ -204,7 +204,7 @@ export async function moveGuestRuns(
   const current = () => bridge.auth.isAuthenticated && bridge.auth.userId === target;
   moving = true;
   let moved = 0;
-  let storageFailed = false;
+  let storageFailed = false, conflict = false;
   try {
     await withGuestLock(GUEST + ".migration", async () => {
       if (!current()) return;
@@ -214,37 +214,43 @@ export async function moveGuestRuns(
         state: replayPending(g.state, store.get("jomc.pending." + JSON.stringify(["guest", g.id]))) ?? g.state,
         moveOwner: g.moveOwner ?? (!g.movedTo || owned.has(g.movedTo) ? target : undefined),
       }))));
-      let have = bridge.runs?.length || 0;
       for (const initial of guestRows()) {
         if (!current()) break;
         const g = readGuestRows().find((r) => r.id === initial.id);
         if (!g || g.moveOwner !== target) continue;
-        if (!g.movedTo && have >= MAX_RUNS) break;
-        const id = g.movedTo || await raw.createRun(g.version, target, validLink(g.saveLink));
-        if (!g.movedTo) have++;
-        await changeGuestRows(() => {
-          const rows = readGuestRows();
-          const latest = rows.find((r) => r.id === g.id);
-          if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.createdAt !== g.createdAt)
-            throw new Error("SAVE_CONFLICT");
-          setGuestRows(rows.map((r) => r.id === g.id ? { ...r, movedTo: id } : r));
-        });
-        if (!current()) break;
-        await withTimeout(raw.saveRun(id, g.state, target), 30000, "Moving timed out");
-        if (!current()) break;
-        await withTimeout(raw.setStart(id, Date.parse(g.createdAt), target), 30000, "Moving timed out");
-        if (!current()) break;
-        await changeGuestRows(() => {
-          const rows = readGuestRows();
-          const latest = rows.find((r) => r.id === g.id);
-          if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.movedTo !== id || latest.createdAt !== g.createdAt)
-            throw new Error("SAVE_CONFLICT");
-          setGuestRows(rows.filter((r) => r.id !== g.id));
-          store.del("jomc.pending." + JSON.stringify(["guest", g.id]));
-        });
-        raw.track("guest_run_moved", g.version);
-        moved1(g.id, id);
-        moved++;
+        try {
+          const link = validLink(g.saveLink);
+          const id = g.movedTo || await (raw.createGuestRun
+            ? raw.createGuestRun(g.id, g.version, target, link)
+            : raw.createRun(g.version, target, link));
+          await changeGuestRows(() => {
+            const rows = readGuestRows();
+            const latest = rows.find((r) => r.id === g.id);
+            if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.createdAt !== g.createdAt)
+              throw new Error("SAVE_CONFLICT");
+            setGuestRows(rows.map((r) => r.id === g.id ? { ...r, movedTo: id } : r));
+          });
+          if (!current()) break;
+          await withTimeout(raw.saveRun(id, g.state, target), 30000, "Moving timed out");
+          if (!current()) break;
+          await withTimeout(raw.setStart(id, Date.parse(g.createdAt), target), 30000, "Moving timed out");
+          if (!current()) break;
+          await changeGuestRows(() => {
+            const rows = readGuestRows();
+            const latest = rows.find((r) => r.id === g.id);
+            if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.movedTo !== id || latest.createdAt !== g.createdAt)
+              throw new Error("SAVE_CONFLICT");
+            setGuestRows(rows.filter((r) => r.id !== g.id));
+            store.del("jomc.pending." + JSON.stringify(["guest", g.id]));
+          });
+          raw.track("guest_run_moved", g.version);
+          moved1(g.id, id);
+          moved++;
+        } catch (error) {
+          const code = error instanceof Error ? ("data" in error ? error.data : error.message) : undefined;
+          if (code !== "SAVE_CONFLICT") throw error;
+          conflict = true;
+        }
       }
     });
   } catch (error) {
@@ -252,12 +258,15 @@ export async function moveGuestRuns(
   }
   moving = false;
   const left = guestRows().length;
-  if (current() && (moved || left !== lastLeft))
-    flash(
-      left
-        ? `${moved ? `Moved ${moved} of ${moved + left} playthroughs to your account. ` : ""}${storageFailed ? "Your browser couldn't save the move. Free some space and try again. Your local playthroughs are still here." : waitingNote(left)}`
-        : `Moved ${plural(moved)} to your account.`,
-    );
+  if (current() && (moved || left !== lastLeft)) {
+    const reason = storageFailed
+      ? "Your browser couldn't save the move. Free some space and try again. Your local playthroughs are still here."
+      : conflict
+        ? "A playthrough changed during the move. We kept both copies."
+        : waitingNote(left);
+    const progress = moved ? `Moved ${moved} of ${moved + left} playthroughs to your account. ` : "";
+    flash(left ? progress + reason : `Moved ${plural(moved)} to your account.`);
+  }
   lastLeft = left;
 }
 export const waitingNote = (left: number) =>
