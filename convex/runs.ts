@@ -211,6 +211,16 @@ async function purgeRuns(ctx: MutationCtx, who: string) {
   return runs.length === BATCH;
 }
 
+export const prepareAccountDeletion = mutation({
+  args: { expectedUserId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { expectedUserId }) => {
+    await owner(ctx, expectedUserId);
+    await rememberIdentity(ctx);
+    return null;
+  },
+});
+
 export const deleteAccount = mutation({
   args: {},
   handler: async (ctx) => {

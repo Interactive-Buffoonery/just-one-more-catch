@@ -28,6 +28,15 @@ How justonemorecatch.app is set up and deployed.
 - Secret keys (Clerk `sk_`, Resend, Turnstile) live only in Convex. Keep them
   out of this repo.
 
+## Account deletion
+
+Subscribe Clerk to `user.deleted` at the corresponding Convex site’s
+`/clerk-webhook` endpoint in each environment. Set `CLERK_WEBHOOK_SECRET`
+in Convex to that endpoint’s signing secret. The app records the account
+mapping before asking Clerk to delete the user. The signed event starts
+cleanup of playthroughs and shared links. Check failed deliveries in Clerk
+and retry them after fixing any configuration errors.
+
 ## Turnstile
 
 Guest contact messages, device pairing and guest analytics need a Cloudflare

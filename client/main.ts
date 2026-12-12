@@ -272,8 +272,13 @@ async function startTracker() {
     replaceShare: (runId, projection, expectedRevision) => convex.action(api.shares.replace, { runId: runId as Id<"runs">, projection, expectedRevision }),
     stopShare: (runId, expectedRevision) => convex.mutation(api.shares.stop, { runId: runId as Id<"runs">, expectedRevision }),
     deleteAccount: async () => {
-      await convex.mutation(api.runs.deleteAccount, {});
-      await clerk?.user?.delete();
+      const user = clerk?.user, session = clerk?.session;
+      if (!user || !session || auth.userId !== user.id || !auth.isAuthenticated)
+        throw new Error("Sign in first");
+      await pinned((c) => c.mutation(api.runs.prepareAccountDeletion, { expectedUserId: user.id }), "Deleting timed out");
+      if (clerk?.user?.id !== user.id || clerk.session?.id !== session.id)
+        throw new Error("Account changed");
+      await user.delete();
     },
     contact: async (input) => {
       const token = auth.isAuthenticated ? undefined : await (await import("./verification")).verificationToken("contact");

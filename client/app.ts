@@ -795,11 +795,19 @@ async function onClick(e: MouseEvent) {
     )
       return;
     $("#sheet").close();
-    clearTimeout(saveTimer);
-    await bridge.deleteAccount();
-    dropPending();
-    closeRun();
-    bridge.signOut();
+    const owner = bridge.auth.userId;
+    if (!owner) return;
+    try {
+      await bridge.deleteAccount();
+      dropPending(undefined, owner);
+      if (bridge.auth.userId === owner) {
+        closeRun();
+        bridge.signOut();
+      }
+    } catch {
+      if (bridge.auth.userId === owner)
+        flash("Couldn't delete your account. Your playthroughs are still here. Try again.");
+    }
     return;
   }
   if (d.slot || d.shelf) {
@@ -932,12 +940,23 @@ async function onClick(e: MouseEvent) {
       )
     )
       return;
-    if (run?.id === row.id) {
-      clearTimeout(saveTimer);
-      closeRun();
+    const owner = bridge.auth.userId ?? "guest";
+    t.disabled = true;
+    try {
+      await bridge.deleteRun(row.id);
+      dropPending(row.id, owner);
+      if (run?.id === row.id) {
+        clearTimeout(saveTimer);
+        closeRun();
+        syncRuns();
+        render();
+      }
+    } catch {
+      if ((bridge.auth.userId ?? "guest") === owner)
+        showSaveError("Couldn’t delete this playthrough. Try again.");
+    } finally {
+      t.disabled = false;
     }
-    await bridge.deleteRun(row.id);
-    dropPending(row.id);
     return;
   }
   if (!run) return;
