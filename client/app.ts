@@ -8,7 +8,7 @@ import "./share.css";
 import { loadShareStatuses, shareSheet } from "./share-owner";
 import { withTimeout } from "./async";
 import { SaveImport } from "./save-import";
-import { mergeCaughtState, type SaveLink } from "../shared/save-import";
+import { mergeCaughtState, randomId, type SaveLink } from "../shared/save-import";
 import { $, announce, esc, root, setRoot } from "./dom";
 import { caughtCsv, fetchStates, jsonParts, playthroughCsv, saveFile } from "./export";
 import {
@@ -94,7 +94,7 @@ function useRun(row: RunRow, start = false, customize = false, ready?: () => voi
       if (latest) {
         const key = pendingKey(row.id);
         openRun(latest, d, state);
-        saveSession = { raw: state, writer: crypto.randomUUID(), queued: 0 };
+        saveSession = { raw: state, writer: randomId(), queued: 0 };
         const stored = store.get(key);
         const pending = bridge.auth.isLoading ? null : replayPending(state, stored) ?? replayPending(ui.saved, stored);
         if (pending !== null) {

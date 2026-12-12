@@ -6,7 +6,7 @@ import { isAvatar } from "../shared/avatars";
 import { preserveJournal } from "../shared/journal";
 import { MAX_RUNS } from "../shared/limits";
 import { summarize } from "../shared/summary";
-import { importCaughtState, validateImportId, validateImportStart, validateSaveLink, mergeSaveLink, mergeCaughtState, sameSaveLink, unmergeCaughtState, validLink, RUN_MOVED, type SaveLink } from "../shared/save-import";
+import { randomId, importCaughtState, validateImportId, validateImportStart, validateSaveLink, mergeSaveLink, mergeCaughtState, sameSaveLink, unmergeCaughtState, validLink, RUN_MOVED, type SaveLink } from "../shared/save-import";
 
 /* ---- Guest runs live in this browser until sign-in ---- */
 type GuestRow = Omit<RunRow, "summary"> & { state: string; saveLink?: SaveLink; movedTo?: string; moveOwner?: string; importStartedAt?: number };
@@ -73,7 +73,7 @@ export function withGuest(b: Bridge, refresh: () => void): Bridge {
       const id = await changeGuestRows(() => {
         const rows = readGuestRows();
         if (rows.length >= MAX_RUNS) throw new Error("Too many playthroughs");
-        const id = "local-" + crypto.randomUUID();
+        const id = "local-" + randomId();
         setGuestRows([
           ...rows,
           { id, version, saveLink: link, state: "{}", createdAt: new Date().toISOString() },
