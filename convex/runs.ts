@@ -125,11 +125,16 @@ export const importCaught = mutation({
 });
 
 export const save = mutation({
-  args: { id: v.string(), state: v.string(), expectedUserId: v.optional(v.string()) },
-  handler: async (ctx, { id, state, expectedUserId }) => {
+  args: { id: v.string(), state: v.string(), expectedUserId: v.optional(v.string()), expectedState: v.optional(v.string()) },
+  handler: async (ctx, { id, state, expectedUserId, expectedState }) => {
     if (runBytes(state) > MAX_RUN_BYTES) throw new Error("Playthrough is too large");
     JSON.parse(state);
     const run = await mine(ctx, id, expectedUserId);
+    if (expectedState !== undefined) {
+      const current = (await stateOf(ctx, run._id))?.state ?? "{}";
+      if (preserveJournal(state, current) === current) return;
+      if (expectedState !== current) throw new ConvexError("SAVE_CONFLICT");
+    }
     await putState(ctx, run, state, { updatedAt: Date.now() });
   },
 });

@@ -1,0 +1,20 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { expect, it } from "vitest";
+import { api } from "./_generated/api";
+import schema from "./schema";
+
+const modules = import.meta.glob("./**/*.ts");
+
+it("rejects a stale save while allowing a retry of the saved state", async () => {
+  const account = convexTest(schema, modules).withIdentity({ sid: "sess_a", subject: "a" });
+  const id = await account.mutation(api.runs.create, { version: "red" });
+  const state = '{"caught":[4]}';
+  const save = { id, state, expectedState: "{}" };
+  await account.mutation(api.runs.save, save);
+  await account.mutation(api.runs.save, save);
+  await expect(account.mutation(api.runs.save, {
+    id, state: '{"caught":[7]}', expectedState: "{}",
+  })).rejects.toMatchObject({ data: "SAVE_CONFLICT" });
+  expect(await account.query(api.runs.get, { id })).toBe(state);
+});

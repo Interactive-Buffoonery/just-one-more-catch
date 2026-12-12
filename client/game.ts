@@ -451,17 +451,20 @@ export const ui: any = {
   snooze: new Set<string>(),
 };
 export const store = {
-  get: (k: string) => {
+  get: (k: string, required = false) => {
     try {
       return localStorage.getItem(k);
-    } catch {
+    } catch (error) {
+      if (required) throw error;
       return null;
     }
   },
-  set: (k: string, v: string) => {
+  set: (k: string, v: string, required = false) => {
     try {
       localStorage.setItem(k, v);
-    } catch {}
+    } catch (error) {
+      if (required) throw error;
+    }
   },
   del: (k: string) => {
     try {

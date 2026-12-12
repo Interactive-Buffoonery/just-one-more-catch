@@ -262,7 +262,8 @@ async function startTracker() {
       c.mutation(api.runs.refreshCaught, { id, caught, link, startedAt }), "Refresh timed out"),
     undoRefresh: (id, added, startedAt, link, expectedUserId) =>
       convex.mutation(api.runs.undoRefresh, { id, added, startedAt, link, expectedUserId }),
-    saveRun: (id, state, expectedUserId) => convex.mutation(api.runs.save, { id, state, expectedUserId }),
+    // A guest migration starts with an empty cloud playthrough.
+    saveRun: (id, state, expectedUserId, expectedState = "{}") => convex.mutation(api.runs.save, { id, state, expectedUserId, expectedState }),
     deleteRun: (id) => convex.mutation(api.runs.remove, { id }),
     setStart: (id, startedAt, expectedUserId) =>
       convex.mutation(api.runs.setStart, { id, startedAt, expectedUserId }),
