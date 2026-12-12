@@ -10,14 +10,18 @@ const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function fetchStates(
   rows: RunRow[],
   onStep: (done: number) => void,
+  current: () => boolean = () => true,
 ) {
   const get = bridge.getState,
     openId = run?.id,
     open = run && dumpRun(R()),
     out: string[] = [];
-  const one = (id: string) =>
+  const one = (id: string): Promise<string> =>
     withTimeout(get(id), 20000, "Timed out").catch(() =>
-      tick(500).then(() => withTimeout(get(id), 20000, "Timed out")),
+      tick(500).then(() => {
+        if (!current()) throw new Error("Account changed");
+        return withTimeout(get(id), 20000, "Timed out");
+      }),
     );
   let next = 0,
     done = 0,
@@ -26,7 +30,9 @@ export async function fetchStates(
     while (!failed && next < rows.length) {
       const i = next++;
       try {
+        if (!current()) throw new Error("Account changed");
         out[i] = rows[i].id === openId ? open! : await one(rows[i].id);
+        if (!current()) throw new Error("Account changed");
         onStep(++done);
       } catch {
         failed = true;

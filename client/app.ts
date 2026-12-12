@@ -597,7 +597,14 @@ function toggleCaught(n: number) {
 async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: string) {
   const rows = (bridge.runs || []).filter(row => (!id || row.id === id) && (kind !== "csv" || row.version !== "pokopia"));
   if (ui.export || !rows.length) return;
-  const owner = bridge.auth.userId;
+  const auth = bridge.auth;
+  const current = () => bridge.auth === auth;
+  const available = () => {
+    if (!current()) return false;
+    const ids = new Set(bridge.runs?.map(row => row.id));
+    if (!rows.every(row => ids.has(row.id))) throw new Error("Playthrough deleted");
+    return true;
+  };
   ui.export = { kind, done: 0, total: rows.length };
   ui.exportError = "";
   render();
@@ -606,7 +613,8 @@ async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: s
       ui.export.done = done;
       const b = document.querySelector(`[data-download="${kind}"]`);
       if (b) b.textContent = exportLabel();
-    });
+    }, current);
+    if (!available()) return;
     if (kind === "json")
       saveFile(
         "just-one-more-catch.json",
@@ -615,15 +623,16 @@ async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: s
       );
     else if (kind === "playthrough" || kind === "journal") {
       const contents = await playthroughCsv(rows[0], states[0], kind === "journal");
-      if (owner !== bridge.auth.userId || !bridge.runs?.some(row => row.id === rows[0].id)) return;
+      if (!available()) return;
       saveFile(`just-one-more-catch-${rows[0].id}-${kind}.csv`, "text/csv;charset=utf-8", [contents]);
     }
-    else
-      saveFile("just-one-more-catch-caught.csv", "text/csv", [
-        await caughtCsv(rows, states),
-      ]);
+    else {
+      const contents = await caughtCsv(rows, states);
+      if (!available()) return;
+      saveFile("just-one-more-catch-caught.csv", "text/csv", [contents]);
+    }
   } catch {
-    ui.exportError =
+    if (bridge.auth === auth) ui.exportError =
       "Couldn't download your data. Check your connection and try again.";
   } finally {
     ui.export = null;
