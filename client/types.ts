@@ -45,6 +45,7 @@ export type Mon = {
 };
 export type RunRow = {
   id: string;
+  guestId?: string;
   version: string;
   summary: Summary;
   createdAt: string;

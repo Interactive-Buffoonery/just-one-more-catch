@@ -45,3 +45,18 @@ it("resumes guest edits only when the last transfer explains the cloud state", a
   expect(await read()).toBe(edited);
   expect(() => transferBase(attempt, edited)).toThrow("SAVE_CONFLICT");
 });
+
+it("reuses an empty guest transfer after a save refresh but protects cloud edits", async () => {
+  const account = convexTest(schema, modules).withIdentity({ sid: "sess_a", subject: "a" });
+  const args = { version: "red", guestId: "local-refresh" };
+  const id = await account.mutation(api.runs.create, args);
+  const link = { salt: "a".repeat(32), fingerprint: "b".repeat(64), playSeconds: 30 };
+  expect(await account.mutation(api.runs.create, { ...args, link })).toBe(id);
+  const newer = { ...link, playSeconds: 60 };
+  expect(await account.mutation(api.runs.create, { ...args, link: newer })).toBe(id);
+  expect(await account.query(api.runs.list, {})).toMatchObject([{ id, guestId: args.guestId }]);
+  await account.mutation(api.runs.save, { id, state: '{"caught":[4]}' });
+  await expect(account.mutation(api.runs.create, { ...args, link: { ...link, playSeconds: 90 } }))
+    .rejects.toMatchObject({ data: "SAVE_CONFLICT" });
+  expect(await account.query(api.runs.saveLinks, { version: "red" })).toEqual([{ id, ...newer }]);
+});

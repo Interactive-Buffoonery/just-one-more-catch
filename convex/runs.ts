@@ -71,6 +71,7 @@ export const list = query({
     if (!me) return [];
     return (await ownedBy(ctx, me.tokenIdentifier)).map((r) => ({
       id: r._id as string,
+      ...(r.importId?.startsWith("guest:") ? { guestId: r.importId.slice("guest:".length) } : {}),
       version: r.version,
       summary: r.summary,
       createdAt: new Date(r.startedAt ?? r._creationTime).toISOString(),
@@ -102,7 +103,16 @@ export const create = mutation({
         .withIndex("by_owner_importId", q => q.eq("owner", who).eq("importId", importId))
         .unique();
       if (existing) {
-        if (existing.version !== version || !sameSaveLink(existing.saveLink, link)) throw new ConvexError("SAVE_CONFLICT");
+        if (existing.version !== version) throw new ConvexError("SAVE_CONFLICT");
+        if (!sameSaveLink(existing.saveLink, link)) {
+          if (existing.startedAt !== undefined || await stateOf(ctx, existing._id))
+            throw new ConvexError("SAVE_CONFLICT");
+          let merged;
+          try { merged = mergeSaveLink(existing.saveLink, link); }
+          catch { throw new ConvexError("SAVE_CONFLICT"); }
+          if (!sameSaveLink(merged, link)) throw new ConvexError("SAVE_CONFLICT");
+          await ctx.db.patch(existing._id, { saveLink: merged });
+        }
         return existing._id as string;
       }
     }

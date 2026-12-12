@@ -209,6 +209,7 @@ export async function moveGuestRuns(
     await withGuestLock(GUEST + ".migration", async () => {
       if (!current()) return;
       const owned = new Set(bridge.runs?.map(r => r.id));
+      const transfers = new Set(bridge.runs?.map(r => r.guestId));
       await changeGuestRows(() => setGuestRows(readGuestRows().map((g) => ({
         ...g,
         state: replayPending(g.state, store.get("jomc.pending." + JSON.stringify(["guest", g.id]))) ?? g.state,
@@ -218,11 +219,13 @@ export async function moveGuestRuns(
         if (!current()) break;
         const g = readGuestRows().find((r) => r.id === initial.id);
         if (!g || g.moveOwner !== target) continue;
+        if (!g.movedTo && owned.size >= MAX_RUNS && !transfers.has(g.id)) continue;
         try {
           const link = validLink(g.saveLink);
           const id = g.movedTo || await (raw.createGuestRun
             ? raw.createGuestRun(g.id, g.version, target, link)
             : raw.createRun(g.version, target, link));
+          owned.add(id);
           let base = "{}";
           if (g.movedTo && g.moveAttempt) {
             const attempt = g.moveAttempt;
@@ -233,7 +236,8 @@ export async function moveGuestRuns(
           await changeGuestRows(() => {
             const rows = readGuestRows();
             const latest = rows.find((r) => r.id === g.id);
-            if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.createdAt !== g.createdAt)
+            if (!latest || latest.state !== g.state || latest.moveOwner !== target || latest.createdAt !== g.createdAt ||
+                !sameSaveLink(validLink(latest.saveLink), link))
               throw new Error("SAVE_CONFLICT");
             const moveAttempt = { base, sent: g.state };
             setGuestRows(rows.map((r) => r.id === g.id ? { ...r, movedTo: id, moveAttempt } : r));
