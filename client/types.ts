@@ -45,6 +45,7 @@ export type Mon = {
 };
 export type RunRow = {
   id: string;
+  guestId?: string;
   version: string;
   summary: Summary;
   createdAt: string;
@@ -77,8 +78,9 @@ export type Bridge = {
   refreshRun(id: string, caught: number[], link?: SaveLink, startedAt?: number): Promise<{ added: number[] }>;
   undoRefresh(id: string, added: number[], startedAt?: number, link?: SaveLink, expectedUserId?: string): Promise<unknown>;
   createRun(version: string, expectedUserId?: string, link?: SaveLink): Promise<string>;
+  createGuestRun?(guestId: string, version: string, expectedUserId: string, link?: SaveLink): Promise<string>;
   importRun(version: string, caught: number[], importId: string, startedAt?: number, link?: SaveLink): Promise<string>;
-  saveRun(id: string, state: string, expectedUserId?: string): Promise<unknown>;
+  saveRun(id: string, state: string, expectedUserId?: string, expectedState?: string): Promise<unknown>;
   deleteRun(id: string): Promise<unknown>;
   setStart(id: string, startedAt: number, expectedUserId?: string): Promise<unknown>;
   shareStatus(runId: string): Promise<ShareStatus>;

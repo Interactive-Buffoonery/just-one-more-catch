@@ -8,7 +8,7 @@ import "./share.css";
 import { loadShareStatuses, shareSheet } from "./share-owner";
 import { withTimeout } from "./async";
 import { SaveImport } from "./save-import";
-import type { SaveLink } from "../shared/save-import";
+import { mergeCaughtState, randomId, type SaveLink } from "../shared/save-import";
 import { $, announce, esc, root, setRoot } from "./dom";
 import { caughtCsv, fetchStates, jsonParts, playthroughCsv, saveFile } from "./export";
 import {
@@ -75,7 +75,10 @@ let refreshTarget: string | undefined;
 const IMPORT_PATH = /^\/import\/?$/;
 function useRun(row: RunRow, start = false, customize = false, ready?: () => void) {
   const v = verOf(row.version);
+  clearTimeout(saveTimer);
   closeRun();
+  ui.saveError = "";
+  ui.recovery = false;
   ui.q = "";
   opening = row.id;
   const me = ++openSeq;
@@ -91,7 +94,9 @@ function useRun(row: RunRow, start = false, customize = false, ready?: () => voi
       if (latest) {
         const key = pendingKey(row.id);
         openRun(latest, d, state);
-        const pending = bridge.auth.isLoading ? null : replayPending(ui.saved, store.get(key));
+        saveSession = { raw: state, writer: randomId(), queued: 0 };
+        const stored = store.get(key);
+        const pending = bridge.auth.isLoading ? null : replayPending(state, stored) ?? replayPending(ui.saved, stored);
         if (pending !== null) {
           const base = ui.saved;
           openRun(latest, d, pending);
@@ -382,7 +387,7 @@ function render() {
     : needsGame && ui.loadError
       ? `<p class="small" role="alert" style="text-align:center;padding-top:40px;color:var(--coral)">This game didn't load. Check your connection and reload the page.</p>`
       : (ui.saveError
-          ? `<p class="small" role="alert" style="text-align:center;margin:4px 0 16px;color:var(--coral)">${ui.saveError}</p>`
+          ? `<p class="small" role="alert" style="text-align:center;margin:4px 0 16px;color:var(--coral)">${esc(ui.saveError)}${ui.recovery ? '<span class="chips" style="justify-content:center;margin-top:8px"><button class="chip" data-download="json">Download my data</button><button class="chip" data-discard="1">Load saved version</button></span>' : ""}</p>`
           : "") + VIEWS[ui.tab]();
   if (isGuest() && ui.tab === "journey") observeGuestCard();
   else {
@@ -460,27 +465,33 @@ if (import.meta.env.PROD) {
   setInterval(checkUpdate, 60 * 60 * 1000);
 }
 
+let saveSession: { raw: string; writer: string; queued: number };
 let pendingSave: Promise<unknown> = Promise.resolve();
-function replayPendingEntry(key: string): { state: string; base: string } | null {
+function replayPendingEntry(key: string): { state: string; base: string; writer?: string } | null {
   try { return JSON.parse(store.get(key) || "null"); } catch { return null; }
 }
-function pendingKey(id: string) {
-  return "jomc.pending." + JSON.stringify([bridge.auth.userId ?? "guest", id]);
+function pendingKey(id: string, owner = bridge.auth.userId ?? "guest") {
+  return "jomc.pending." + JSON.stringify([owner, id]);
 }
-function dropPending(id?: string) {
-  const prefix = id ? pendingKey(id) : pendingKey("").slice(0, -2);
+function dropPending(id?: string, owner = bridge.auth.userId ?? "guest") {
+  const prefix = id ? pendingKey(id, owner) : pendingKey("", owner).slice(0, -2);
   try {
     Object.keys(localStorage).filter((k) => k.startsWith(prefix)).forEach(store.del);
   } catch {}
 }
 function saveState(id: string, state: string) {
   const save = bridge.saveRun.bind(bridge), user = bridge.auth.userId;
-  const key = pendingKey(id);
-  const next = pendingSave.catch(() => {}).then(() => save(id, state, user)).then(() => {
+  const key = pendingKey(id), session = saveSession;
+  session.queued++;
+  const next = pendingSave.catch(() => {}).then(async () => {
+    await save(id, state, user, session.raw);
+    session.raw = state;
+    if (saveSession === session && run?.id === id) ui.saved = state;
     const pending = replayPendingEntry(key);
-    if (pending?.state === state) store.del(key);
-    else if (pending) store.set(key, JSON.stringify({ ...pending, base: stateHash(state) }));
-  });
+    if (pending?.writer !== session.writer) return;
+    if (pending.state === state) store.del(key);
+    else store.set(key, JSON.stringify({ ...pending, base: stateHash(state) }));
+  }).finally(() => session.queued--);
   pendingSave = next;
   return next;
 }
@@ -505,50 +516,78 @@ function showSaveError(msg: string) {
   ui.saveError = msg;
   render();
 }
+function saveFailed(error: unknown) {
+  const code = error instanceof Error ? ("data" in error ? error.data : error.message) : undefined;
+  if (code === "SAVE_CONFLICT" || code === "STORAGE_FULL") {
+    ui.recovery = true;
+    showSaveError(code === "SAVE_CONFLICT"
+      ? "This playthrough changed in another tab or on another device. Your changes here haven’t been saved."
+      : "Your browser couldn’t save this playthrough. Check your storage space and browser settings.");
+    $("#view [role=alert]")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  showSaveError("Couldn't save. Trying again.");
+  scheduleSave(5000);
+}
+function dirty() {
+  return run && run.id !== "guest-sample" && (saveSession.queued || dumpRun(run) !== ui.saved);
+}
 function scheduleSave(delay = 800) {
-  if (run?.id === "guest-sample") return;
-  if (!run) return;
-  const id = run.id,
-    state = dumpRun(run);
+  if (!run || run.id === "guest-sample") return;
+  const id = run.id, state = dumpRun(run), key = pendingKey(id);
   clearTimeout(saveTimer);
-  if (state === ui.saved) return;
+  if (state === ui.saved && !saveSession.queued) {
+    if (replayPendingEntry(key)?.writer === saveSession.writer) store.del(key);
+    if (ui.recovery) {
+      ui.recovery = false;
+      showSaveError("");
+    }
+    return;
+  }
   if (bridge.auth.isAuthenticated && runBytes(state) > MAX_RUN_BYTES)
     return showSaveError(
       "This playthrough is too big to save. Try shortening some notes.",
     );
   if (!bridge.auth.isLoading)
-    store.set(pendingKey(id), JSON.stringify({ state, base: stateHash(ui.saved) }));
-  saveTimer = setTimeout(async () => {
-    try {
-      await saveState(id, state);
-      if (run?.id === id) ui.saved = state;
-      if (ui.saveError) showSaveError("");
-    } catch {
-      showSaveError("Couldn't save. Trying again.");
-      scheduleSave(5000);
-    }
-  }, delay);
+    store.set(key, JSON.stringify({ state, base: stateHash(saveSession.raw), writer: saveSession.writer }));
+  saveTimer = setTimeout(flushSave, delay);
 }
-function flushSave() {
+async function flushSave() {
   clearTimeout(saveTimer);
-  if (run && dumpRun(run) !== ui.saved) {
-    const id = run.id,
-      state = dumpRun(run);
-    saveState(id, state).then(
-      () => {
-        if (run?.id === id) ui.saved = state;
-      },
-      () => {},
-    );
+  if (!run || !dirty()) return true;
+  const current = run;
+  const state = dumpRun(current);
+  if (bridge.auth.isAuthenticated && runBytes(state) > MAX_RUN_BYTES) {
+    showSaveError("This playthrough is too big to save. Try shortening some notes.");
+    return false;
+  }
+  try {
+    await saveState(current.id, state);
+    if (run !== current) return false;
+    if (ui.saveError) {
+      ui.recovery = false;
+      showSaveError("");
+    }
+    return !dirty();
+  } catch (error) {
+    if (run === current) saveFailed(error);
+    return false;
+  }
+}
+async function saveBeforeLeaving() {
+  const current = run;
+  try {
+    return await withTimeout(flushSave(), 3000, "Saving timed out");
+  } catch {
+    if (current === run) {
+      showSaveError("Still saving. Check your connection and try again.");
+      $("#view [role=alert]")?.scrollIntoView({ block: "center" });
+    }
+    return false;
   }
 }
 async function saveBeforeImport() {
-  clearTimeout(saveTimer);
-  if (!run) return;
-  const id = run.id, state = dumpRun(run);
-  if (state === ui.saved) return;
-  await withTimeout(saveState(id, state), 30000, "Saving timed out");
-  if (run?.id === id) ui.saved = state;
+  if (!await withTimeout(flushSave(), 30000, "Saving timed out")) throw new Error("Couldn't save playthrough");
 }
 async function undoRefresh(id: string, added: number[], previousStart?: number, previousLink?: SaveLink, expectedUserId?: string) {
   await saveBeforeImport();
@@ -570,7 +609,14 @@ function toggleCaught(n: number) {
 async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: string) {
   const rows = (bridge.runs || []).filter(row => (!id || row.id === id) && (kind !== "csv" || row.version !== "pokopia"));
   if (ui.export || !rows.length) return;
-  const owner = bridge.auth.userId;
+  const auth = bridge.auth;
+  const current = () => bridge.auth === auth;
+  const available = () => {
+    if (!current()) return false;
+    const ids = new Set(bridge.runs?.map(row => row.id));
+    if (!rows.every(row => ids.has(row.id))) throw new Error("Playthrough deleted");
+    return true;
+  };
   ui.export = { kind, done: 0, total: rows.length };
   ui.exportError = "";
   render();
@@ -579,7 +625,8 @@ async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: s
       ui.export.done = done;
       const b = document.querySelector(`[data-download="${kind}"]`);
       if (b) b.textContent = exportLabel();
-    });
+    }, current);
+    if (!available()) return;
     if (kind === "json")
       saveFile(
         "just-one-more-catch.json",
@@ -588,15 +635,16 @@ async function download(kind: "json" | "csv" | "playthrough" | "journal", id?: s
       );
     else if (kind === "playthrough" || kind === "journal") {
       const contents = await playthroughCsv(rows[0], states[0], kind === "journal");
-      if (owner !== bridge.auth.userId || !bridge.runs?.some(row => row.id === rows[0].id)) return;
+      if (!available()) return;
       saveFile(`just-one-more-catch-${rows[0].id}-${kind}.csv`, "text/csv;charset=utf-8", [contents]);
     }
-    else
-      saveFile("just-one-more-catch-caught.csv", "text/csv", [
-        await caughtCsv(rows, states),
-      ]);
+    else {
+      const contents = await caughtCsv(rows, states);
+      if (!available()) return;
+      saveFile("just-one-more-catch-caught.csv", "text/csv", [contents]);
+    }
   } catch {
-    ui.exportError =
+    if (bridge.auth === auth) ui.exportError =
       "Couldn't download your data. Check your connection and try again.";
   } finally {
     ui.export = null;
@@ -632,14 +680,7 @@ async function onClick(e: MouseEvent) {
     showSheet({ kind: "share", id: d.run, owner: bridge.auth.userId, k: d.k }, () => {
       $("#sheetbody").innerHTML = `<h2 class="lg" id="sheet-title">Share progress</h2>`;
     });
-    shareAction = shareSheet(d.run, async () => {
-      clearTimeout(saveTimer);
-      if (run) {
-        const id = run.id, state = dumpRun(run);
-        await withTimeout(saveState(id, state), 30000, "Saving timed out");
-        if (run?.id === id) ui.saved = state;
-      } else await pendingSave;
-    }, render, flash);
+    shareAction = shareSheet(d.run, saveBeforeImport, render, flash);
     return;
   }
   if (d.shareaction) {
@@ -743,13 +784,13 @@ async function onClick(e: MouseEvent) {
     return;
   }
   if (d.signinsheet) {
-    flushSave();
+    if (!await saveBeforeLeaving()) return;
     openSheet({ kind: "signin", k: d.k });
     return;
   }
   if (d.signout) {
     $("#sheet").close();
-    flushSave();
+    if (!await saveBeforeLeaving()) return;
     closeRun();
     bridge.signOut();
     return;
@@ -766,11 +807,19 @@ async function onClick(e: MouseEvent) {
     )
       return;
     $("#sheet").close();
-    clearTimeout(saveTimer);
-    await bridge.deleteAccount();
-    dropPending();
-    closeRun();
-    bridge.signOut();
+    const owner = bridge.auth.userId;
+    if (!owner) return;
+    try {
+      await bridge.deleteAccount();
+      dropPending(undefined, owner);
+      if (bridge.auth.userId === owner) {
+        closeRun();
+        bridge.signOut();
+      }
+    } catch {
+      if (bridge.auth.userId === owner)
+        flash("Couldn't delete your account. Your playthroughs are still here. Try again.");
+    }
     return;
   }
   if (d.slot || d.shelf) {
@@ -795,22 +844,28 @@ async function onClick(e: MouseEvent) {
   }
   if (d.confirmrun) {
     if (creating || performance.now() - pickOpenedAt < 350) return;
-    flushSave();
     t.disabled = true;
     creating = true;
     try {
+      if (!await saveBeforeLeaving()) {
+        $("#sheet").close();
+        return;
+      }
       pendingRun = await bridge.createRun(d.confirmrun);
       refresh();
-    } catch {
+    } catch (error) {
       t.disabled = false;
-      flash(`${verOf(d.confirmrun).name} playthrough didn't start. Try again.`);
+      if (error instanceof Error && error.message === "STORAGE_FULL") {
+        $("#sheet").close();
+        flash("Your browser couldn’t save a new playthrough. Check your storage space and browser settings.");
+      } else flash(`${verOf(d.confirmrun).name} playthrough didn't start. Try again.`);
     } finally {
       creating = false;
     }
     return;
   }
   if (d.switch) {
-    flushSave();
+    if (!await saveBeforeLeaving()) return;
     const row = bridge.runs?.find((r) => r.id === d.switch);
     if (row) {
       if (row.id !== run?.id) useRun(row, !d.stay);
@@ -821,7 +876,7 @@ async function onClick(e: MouseEvent) {
     return;
   }
   if (d.refresh) {
-    flushSave();
+    if (!await saveBeforeLeaving()) return;
     refreshTarget = d.refresh;
     ui.tab = "import";
     ui.undo = null;
@@ -829,9 +884,17 @@ async function onClick(e: MouseEvent) {
     scrollTo(0, 0);
     return;
   }
+  if (d.discard && run && ui.recovery) {
+    const row = bridge.runs?.find(r => r.id === run?.id);
+    if (!row || !confirm("Discard your unsaved changes and load the saved version?")) return;
+    const key = pendingKey(row.id);
+    if (replayPendingEntry(key)?.writer === saveSession.writer) store.del(key);
+    useRun(row);
+    render();
+    return;
+  }
   if (d.reload) {
-    flushSave();
-    try { await withTimeout(pendingSave, 3000, "Saving timed out"); } catch {}
+    if (!await saveBeforeLeaving()) return;
     location.reload();
     return;
   }
@@ -862,7 +925,7 @@ async function onClick(e: MouseEvent) {
         openSheet({ kind: "journal", k: tab === "journey" ? "journal" : `run-options-${row.id}` });
     };
     if (run?.id === row.id) ready();
-    else { flushSave(); useRun(row, false, false, ready); }
+    else if (await saveBeforeLeaving() && owner === bridge.auth.userId) useRun(row, false, false, ready);
     return;
   }
   if (d.startsheet) {
@@ -892,12 +955,23 @@ async function onClick(e: MouseEvent) {
       )
     )
       return;
-    if (run?.id === row.id) {
-      clearTimeout(saveTimer);
-      closeRun();
+    const owner = bridge.auth.userId ?? "guest";
+    t.disabled = true;
+    try {
+      await bridge.deleteRun(row.id);
+      dropPending(row.id, owner);
+      if (run?.id === row.id) {
+        clearTimeout(saveTimer);
+        closeRun();
+        syncRuns();
+        render();
+      }
+    } catch {
+      if ((bridge.auth.userId ?? "guest") === owner)
+        showSaveError("Couldn’t delete this playthrough. Try again.");
+    } finally {
+      t.disabled = false;
     }
-    await bridge.deleteRun(row.id);
-    dropPending(row.id);
     return;
   }
   if (!run) return;
@@ -1245,7 +1319,12 @@ function syncRuns() {
     });
     moveGuestAvatar(raw);
   }
-  if (run && !rows.some((r) => r.id === run!.id)) closeRun();
+  if (run && !rows.some((r) => r.id === run!.id)) {
+    clearTimeout(saveTimer);
+    ui.recovery = false;
+    ui.saveError = "";
+    closeRun();
+  }
   const want = pendingRun && rows.find((r) => r.id === pendingRun);
   if (want) {
     pendingRun = null;
@@ -1301,11 +1380,11 @@ export function mount(el: HTMLElement, b: Bridge) {
     },
     refreshed: (id, added, previousStart, previousLink, current) => {
       const row = bridge.runs?.find((r) => r.id === id);
-      if (run?.id === id) {
-        clearTimeout(saveTimer);
+      if (run?.id === id && dirty()) {
+        if (added.length) saveSession.raw = mergeCaughtState(saveSession.raw, run.version, added).state;
         for (const n of added) run.caught.add(n);
         scheduleSave(0);
-      } else if (row && (current || opening === id)) useRun(row);
+      } else if (row && (run?.id === id || opening === id || current)) useRun(row);
       if (current) {
         if (IMPORT_PATH.test(location.pathname)) history.replaceState(null, "", "/");
         ui.tab = "playthroughs";
@@ -1321,6 +1400,12 @@ export function mount(el: HTMLElement, b: Bridge) {
       render();
       scrollTo(0, 0);
     },
+  });
+  addEventListener("beforeunload", (event) => {
+    if (ui.recovery && dirty()) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
   });
   // A page restored from the back/forward cache starts a fresh import; file bytes never persist.
   addEventListener("pagehide", closeImport);

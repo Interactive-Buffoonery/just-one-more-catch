@@ -11,3 +11,9 @@ export function replayPending(loaded: string, raw: string | null): string | null
       ? pending.state : null;
   } catch { return null; }
 }
+
+// A lost response leaves either the previous state or the submitted state in the cloud.
+export function transferBase(attempt: { base: string; sent: string }, cloud: string): string {
+  if (cloud !== attempt.base && cloud !== attempt.sent) throw new Error("SAVE_CONFLICT");
+  return cloud;
+}

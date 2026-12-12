@@ -81,9 +81,10 @@ export const sameSaveLink = (a?: SaveLink, b?: SaveLink) =>
   a?.salt === b?.salt && a?.fingerprint === b?.fingerprint && a?.playSeconds === b?.playSeconds;
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join("");
-export function newSaveSalt(): string {
+export function randomId(): string {
   return hex(crypto.getRandomValues(new Uint8Array(16)));
 }
+export const newSaveSalt = randomId;
 export async function saveFingerprint(salt: string, version: string, id32: number, name: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw",
     new TextEncoder().encode([version, id32, name.normalize("NFC").trim()].join("\n")), "PBKDF2", false, ["deriveBits"]);

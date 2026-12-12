@@ -31,6 +31,12 @@ const ownedBy = (ctx: QueryCtx, who: string) =>
     .withIndex("by_owner", (q) => q.eq("owner", who))
     .take(MAX_RUNS);
 
+const existingImport = (ctx: QueryCtx, who: string, importId: string) =>
+  ctx.db
+    .query("runs")
+    .withIndex("by_owner_importId", (q) => q.eq("owner", who).eq("importId", importId))
+    .unique();
+
 const stateOf = (ctx: QueryCtx, run: Id<"runs">) =>
   ctx.db
     .query("states")
@@ -71,6 +77,7 @@ export const list = query({
     if (!me) return [];
     return (await ownedBy(ctx, me.tokenIdentifier)).map((r) => ({
       id: r._id as string,
+      ...(r.importId?.startsWith("guest:") ? { guestId: r.importId.slice("guest:".length) } : {}),
       version: r.version,
       summary: r.summary,
       createdAt: new Date(r.startedAt ?? r._creationTime).toISOString(),
@@ -88,14 +95,33 @@ export const get = query({
 });
 
 export const create = mutation({
-  args: { version: v.string(), expectedUserId: v.optional(v.string()), link: linkValidator },
-  handler: async (ctx, { version, expectedUserId, link }) => {
+  args: { version: v.string(), expectedUserId: v.optional(v.string()), link: linkValidator, guestId: v.optional(v.string()) },
+  handler: async (ctx, { version, expectedUserId, link, guestId }) => {
     if (link) validateSaveLink(link);
     const who = await owner(ctx, expectedUserId);
     await rememberIdentity(ctx);
     if (!(VERSION_IDS as readonly string[]).includes(version)) throw new Error("Unknown game");
+    let importId: string | undefined;
+    if (guestId !== undefined) {
+      if (!/^local-[a-zA-Z0-9_-]{1,100}$/.test(guestId)) throw new Error("Invalid guest playthrough");
+      importId = "guest:" + guestId;
+      const existing = await existingImport(ctx, who, importId);
+      if (existing) {
+        if (existing.version !== version) throw new ConvexError("SAVE_CONFLICT");
+        if (!sameSaveLink(existing.saveLink, link)) {
+          if (existing.startedAt !== undefined || await stateOf(ctx, existing._id))
+            throw new ConvexError("SAVE_CONFLICT");
+          let merged;
+          try { merged = mergeSaveLink(existing.saveLink, link); }
+          catch { throw new ConvexError("SAVE_CONFLICT"); }
+          if (!sameSaveLink(merged, link)) throw new ConvexError("SAVE_CONFLICT");
+          await ctx.db.patch(existing._id, { saveLink: merged });
+        }
+        return existing._id as string;
+      }
+    }
     if ((await ownedBy(ctx, who)).length >= MAX_RUNS) throw new Error("Too many playthroughs");
-    return (await ctx.db.insert("runs", { owner: who, version, saveLink: link, summary: summarize("{}") })) as string;
+    return (await ctx.db.insert("runs", { owner: who, version, importId, saveLink: link, summary: summarize("{}") })) as string;
   },
 });
 
@@ -109,9 +135,7 @@ export const importCaught = mutation({
     validateImportId(importId);
     validateImportStart(startedAt);
     const state = importCaughtState(version, caught);
-    const existing = await ctx.db.query("runs")
-      .withIndex("by_owner_importId", (q) => q.eq("owner", who).eq("importId", importId))
-      .unique();
+    const existing = await existingImport(ctx, who, importId);
     if (existing) {
       if (!sameSaveLink(existing.saveLink, link) || existing.version !== version || (await stateOf(ctx, existing._id))?.state !== state || existing.startedAt !== startedAt)
         throw new Error("Import ID already used for another playthrough");
@@ -125,11 +149,16 @@ export const importCaught = mutation({
 });
 
 export const save = mutation({
-  args: { id: v.string(), state: v.string(), expectedUserId: v.optional(v.string()) },
-  handler: async (ctx, { id, state, expectedUserId }) => {
+  args: { id: v.string(), state: v.string(), expectedUserId: v.optional(v.string()), expectedState: v.optional(v.string()) },
+  handler: async (ctx, { id, state, expectedUserId, expectedState }) => {
     if (runBytes(state) > MAX_RUN_BYTES) throw new Error("Playthrough is too large");
     JSON.parse(state);
     const run = await mine(ctx, id, expectedUserId);
+    if (expectedState !== undefined) {
+      const current = (await stateOf(ctx, run._id))?.state ?? "{}";
+      if (preserveJournal(state, current) === current) return;
+      if (expectedState !== current) throw new ConvexError("SAVE_CONFLICT");
+    }
     await putState(ctx, run, state, { updatedAt: Date.now() });
   },
 });
@@ -206,11 +235,22 @@ async function purgeRuns(ctx: MutationCtx, who: string) {
   return runs.length === BATCH;
 }
 
+export const prepareAccountDeletion = mutation({
+  args: { expectedUserId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { expectedUserId }) => {
+    await owner(ctx, expectedUserId);
+    await rememberIdentity(ctx);
+    return null;
+  },
+});
+
 export const deleteAccount = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { expectedUserId: v.optional(v.string()) },
+  handler: async (ctx, { expectedUserId }) => {
     const me = await identityOf(ctx);
     if (!me) throw new Error("Sign in first");
+    if (expectedUserId !== undefined && me.subject !== expectedUserId) throw new Error("Account changed");
     const who = me.tokenIdentifier;
     if ((await accountOf(ctx, who))?.deleting) return;
     await rememberIdentity(ctx);
