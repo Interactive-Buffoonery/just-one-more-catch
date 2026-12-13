@@ -659,7 +659,7 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     return { s: "special", why: "Mirage Tower has collapsed" };
   if (r.cond.includes("sootopolis-calm") && has("seafloor") && !has("rayquaza") && !e4())
     return { s: "later", why: needText("rayquaza"), need: "rayquaza" };
-  const tide = r.cond.find(c => TIDE[c]);
+  const tide = r.cond.find(c => c === "low-tide" || c === "high-tide");
   if (tide && shoalTide() !== TIDE[tide]) return { s: "wrongtime", why: TIDE[tide] + " only" };
   const area = r.place.startsWith("Safari Zone ") && r.place.slice(12);
   if (area && P().safari?.includes(area) && !run.safari.has(area))
@@ -693,7 +693,7 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     .map((c) => c.slice(8));
   const special = r.cond.filter(
     (c) =>
-      !TIDE[c] && c !== "tower-standing" && c !== "sootopolis-calm" &&
+      c !== tide && c !== "tower-standing" && c !== "sootopolis-calm" &&
       !TIME[c] && !OK_COND[c] && !coinLabel(c) && !c.startsWith("weekday-"),
   );
   if (special.length)
