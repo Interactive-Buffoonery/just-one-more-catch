@@ -8,6 +8,11 @@ Advance game. Ruby and Sapphire remain separate Coming Soon entries.
 - Encounter species, levels, odds, methods, regional numbering and historical
   types: https://pokeapi.co/api/v2/version/9/ and
   https://pokeapi.co/api/v2/pokedex/4/ through the cached data pipeline.
+- The opening starts in Littleroot Town. On Route 101 the player chooses
+  Treecko, Torchic or Mudkip from Birch’s bag. See
+  https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_1
+  and <https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_101>.
+  Birch’s later Johto gifts in Littleroot keep their individual requirements.
 - Chapter places and access: https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald
   Parts 1–2 cover the opening and Peeko/Devon Letter; Part 3 covers Briney's
   Dewford/Slateport voyage and Granite Cave; Parts 4–5 cover the Museum,
@@ -81,7 +86,7 @@ Advance game. Ruby and Sapphire remain separate Coming Soon entries.
   choice; Rayquaza can be caught before the League after ending the crisis.
 - Feebas: `src/wild_encounter.c`, `FishingWildEncounter` calls `CheckFeebas`
   before selecting the rod's ordinary encounter table, so any rod works.
-  Underwater seaweed requires Dive; static Kecleon requires the Devon Scope;
+  Underwater seaweed requires Dive. Steven reveals the first bridge Kecleon.
   Battle Frontier Sudowoodo requires the Wailmer Pail.
 - Historical pre-evolutions and stone/beauty evolution text:
   `src/data/pokemon/evolution.h`, `src/pokemon.c` (friendship clock windows),
@@ -111,6 +116,52 @@ Advance game. Ruby and Sapphire remain separate Coming Soon entries.
   connection reaches at most x=41; grass begins at x=49, beyond westbound
   ledges. Its encounters therefore stay with the later Route 122 approach.
 
+
+## Encounter corrections
+
+Paths below refer to the pinned pokeemerald revision above. The data file
+also links the individual supplemental encounters and exclusions.
+
+- All six Safari Zone areas require the Pokéblock Case. The entrance checks
+  it before taking payment (`data/maps/Route121_SafariZoneEntrance/scripts.inc:55–57`).
+  The [Lilycove City item list](https://bulbapedia.bulbagarden.net/wiki/Lilycove_City)
+  places it at the Contest Hall’s left receptionist in Emerald.
+- In `data/maps/NewMauville_Inside/scripts.inc:173–245` all three disguised
+  items start Voltorb battles. The level 30 Electrode belongs in Aqua Hideout.
+- In `data/maps/Route120/scripts.inc:182–216` Steven reveals a level 30
+  Kecleon before handing over the Devon Scope. Other invisible Kecleon
+  require the player’s Scope.
+- Running or teleporting away also removes Sudowoodo and opens the way to
+  Artisan Cave (`data/maps/BattleFrontier_OutsideEast/scripts.inc:127–140`).
+- Birch gives just one Johto starter. Each gift advances the lab to state 6
+  (`data/maps/LittlerootTown_ProfessorBirchsLab/scripts.inc:285–445`).
+  `data/scripts/players_house.inc:437–450` stores one TV color for the
+  roamer. Southern Island has the opposite species.
+- Steven’s cave opens after the League (`data/maps/MeteorFalls_1F_1R/scripts.inc:4–14`).
+  The upper route requires Surf and Waterfall, as for the other inner rooms
+  ([Meteor Falls](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls)).
+  `src/data/wild_encounters.json:7–11,11385–11452` gives land slot weights
+  and the table for this room. Golbat totals 65% and Solrock 35%.
+- `src/tv.c:197–229,1646–1682` lists the five post-League TV outbreaks,
+  their levels and routes, and the 50% chance while active.
+- Magma Hideout 1F has a walkable encounter tile immediately north of the
+  entrance at (10,34), before the boulders. Block (10,33) in
+  `data/layouts/MagmaHideout_1F/map.bin` is 0x3308. Lavaridge metatile
+  0x308 has behavior 0x08 (MB_CAVE). See `data/maps/MagmaHideout_1F/map.json`,
+  `data/tilesets/secondary/lavaridge/metatile_attributes.bin` and
+  `include/constants/metatile_behaviors.h`.
+- [Shoal Cave](https://bulbapedia.bulbagarden.net/wiki/Shoal_Cave#Tides)
+  uses the tide on entry. Low tide is 03:00–08:59 and 15:00–20:59 in game.
+  B1F through B3F require low tide, with Strength for the ice room.
+  The tracker shows the tide for entering now.
+- Taking either fossil collapses Mirage Tower. The other fossil is in the
+  post-League Desert Underpass. See `data/maps/` scripts for
+  `MirageTower_4F:4–54`, `DesertUnderpass:9–27` and
+  `Route114_FossilManiacsTunnel:6–21`.
+- `src/wild_encounter.c:541–549,631–635,750–751` blocks Surf and fishing in
+  Sootopolis while the legendaries are present. The flag is set in
+  `data/maps/SeafloorCavern_Room9/scripts.inc:110` and cleared in
+  `data/maps/SootopolisCity/scripts.inc:504,553`.
 
 ## Open questions
 

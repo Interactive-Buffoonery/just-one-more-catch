@@ -446,7 +446,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
 .bx{width:22px;height:22px;border-radius:7px;border:2px solid var(--soft);flex:none;display:grid;place-items:center;color:var(--on-fill);font-size:13px;font-weight:900}
 .beat[aria-pressed=true] .bx{background:var(--fill);border-color:var(--fill)}
 .beat[aria-pressed=true] .bx::after{content:"\2713"}
-.beat .auto{font-size:11px;font-weight:800;color:var(--gold-ink);border:1px dashed var(--gold);border-radius:6px;padding:1px 6px}
+.beat .auto{font-size:11px;font-weight:800;color:var(--gold-ink);background:var(--gold-soft);border-radius:6px;padding:1px 6px}
 
 /* Journey */
 .jny{display:flex;flex-direction:column;gap:14px}
@@ -496,13 +496,13 @@ details[open]>summary>.chev,details[open]>summary .head .chev{transform:rotate(1
 .jny .hero p{margin:6px 0 12px}
 .jny .hero p:last-child{margin-bottom:0}
 .skipped{text-align:right;margin-top:-6px}
-.jny .ask{background:transparent;border:1px dashed var(--gold);padding:12px 14px}
+.jny .ask{padding:8px 16px 14px}
 .ask-k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-ink)}
 .ask h2{margin:2px 0 0;font-size:15px}
 .ask p{margin:4px 0 0}
 .ask .hv-actions{margin-top:10px}
 .app .ask .app-primary,.app .ask .app-quiet{min-height:44px;font-size:14px}
-.jny .ask-snz{border:1px dashed var(--gold);border-radius:14px;padding:6px 6px 6px 14px}
+.jny .ask-snz{border-radius:14px;padding:6px 6px 6px 14px}
 .jny .row{padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0}
 .name .tag{margin-left:2px;vertical-align:1px}
 .sec-h{margin:8px 0 10px}
@@ -1030,9 +1030,22 @@ button.spot.pick { width:100%; background:none; border:0; border-top:1px solid v
 .where-tools .ptmenu>summary{border:1px solid var(--line)}
 .s-near .places.added{margin-top:10px}
 .jny.story .s-kit{order:5}
+.jny.story .s-journey{order:1}
+.jny .s-journey>.sec-h,.jny .where-tools,.jny .seg3.focus{margin-top:0}
+.jny .where-tools .gline{width:100%;border:0;margin:0;padding:0}
+@media (orientation:landscape) and (max-height:600px){
+  .jny,.jny .colmain,.jny .colside{row-gap:6px}
+  .jny .where-row{min-height:44px;margin:0}
+  .jny .where-row h1{font-size:32px}
+  .jny .where-tools{align-items:center}
+  .jny .where-tools .gline{width:auto;margin-right:auto}
+  .jny .where-tools .gline~.ptmenu{margin-left:0}
+  .jny .s-journey>.sec-h{margin-bottom:4px}
+}
 .jny.catch .s-kit{order:7}
 .jny .gate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px}
-.gate h2{display:flex;align-items:center;gap:8px;font-size:20px}
+.gate h2{display:flex;align-items:center;gap:8px;font-size:17px}
+.gate p{font-size:12px}
 .gate h2 img{width:28px;height:28px;object-fit:contain}
 .gate .app-primary{grid-column:2;grid-row:1/4;padding:0 18px}
 @media (min-width:960px){.app .seg3.focus{width:300px}}

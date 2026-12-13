@@ -8,6 +8,7 @@ import {
   coinLabel,
   DEX,
   EVENTS,
+  has,
   howElse,
   inJourney,
   isHere,
@@ -20,6 +21,7 @@ import {
   placeOf,
   R,
   rowStatus,
+  TIDE,
   TIME,
   TYPE,
   ui,
@@ -63,7 +65,8 @@ export function tagBits(r: Row, place = r.place, chance = "") {
   if (r.c && r.c < 100 && !ONE_TIME.has(r.m))
     add(`<span class="tag plain">${r.c}%${chance}</span>`);
   r.cond.forEach((c) => {
-    if (TIME[c]) add(`<span class="tag time">${TIME[c]}</span>`, true);
+    if (TIDE[c]) add(`<span class="tag time">${TIDE[c]} only</span>`, true);
+    else if (TIME[c]) add(`<span class="tag time">${TIME[c]}</span>`, true);
     else if (c.startsWith("weekday-"))
       add(`<span class="tag time">${cap(c.slice(8))}s</span>`, true);
     else if (OK_COND[c] || coinLabel(c))
@@ -172,8 +175,11 @@ export function spots() {
       .map((r) => ({ r, k: rank(r) }))
       .sort((a, b) => a.k - b.k || b.r.c - a.r.c)
       .forEach(({ r, k }) => {
-        const pl = placeOf(r.place),
-          slot = redGyarados(p, r) ? `${pl}*` : pl;
+        const pl = placeOf(r.place);
+        const bridge = r.m === "steven-scope" || (r.m === "devon-scope" &&
+          p.rows.some(other => other.m === "steven-scope" && other.place === r.place));
+        if (bridge && (r.m === "steven-scope") === has("scope")) return;
+        const slot = redGyarados(p, r) || bridge ? `${pl}*` : pl;
         if (seen.has(slot)) return;
         seen.add(slot);
         const s = (out[pl] ||= {

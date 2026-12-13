@@ -112,7 +112,8 @@
     },
     "Hoenn Safari Zone Expansion": {
       "needs": [
-        "Elite Four"
+        "Elite Four",
+        "pokeblock-case"
       ],
       "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_20"
     },
@@ -125,10 +126,10 @@
     },
     "Magma Hideout": {
       "needs": [
-        "magma-emblem",
-        "strength"
+        "magma-emblem"
       ],
-      "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_12"
+      "src": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/maps/MagmaHideout_1F/map.json#L56-L102",
+      "quote": "Entrance (10,34) adjoins a cave encounter tile (10,33) before the boulders."
     },
     "Team Aqua Hideout": {
       "needs": [
@@ -257,13 +258,15 @@
     },
     "Hoenn Safari Zone Neacro Bike": {
       "needs": [
-        "acro-bike"
+        "acro-bike",
+        "pokeblock-case"
       ],
       "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_11"
     },
     "Hoenn Safari Zone Nwmach Bike": {
       "needs": [
-        "mach-bike"
+        "mach-bike",
+        "pokeblock-case"
       ],
       "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_11"
     },
@@ -293,6 +296,13 @@
       ],
       "src": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/layouts/Route123/map.bin",
       "quote": "Map evidence: west entrance reaches only the Berry Master side (x <= 41); all encounter tiles begin east of it (x >= 49), reached from Route 122."
+    },
+    "Hoenn Safari Zone": {
+      "needs": [
+        "pokeblock-case"
+      ],
+      "src": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/maps/Route121_SafariZoneEntrance/scripts.inc#L55-L57",
+      "quote": "checkitem ITEM_POKEBLOCK_CASE"
     }
   },
   "chapters": [
@@ -300,6 +310,7 @@
       "title": "Littleroot to Rustboro",
       "needs": [],
       "places": [
+        "Littleroot Town",
         "Route 101",
         "Route 102",
         "Route 103",
@@ -490,7 +501,7 @@
         "Elite Four"
       ],
       "places": [
-        "Littleroot Town",
+        "Meteor Falls Steven\u2019s cave",
         "Altering Cave",
         "Desert Underpass",
         "Battle Frontier",
@@ -568,6 +579,13 @@
       "after": [
         "weather-institute"
       ]
+    },
+    {
+      "id": "pokeblock-case",
+      "label": "Get the Pok\u00e9block Case at the Lilycove Contest Hall",
+      "q": "Did the receptionist at the Lilycove Contest Hall give you the Pok\u00e9block Case?",
+      "chap": 8,
+      "src": "https://bulbapedia.bulbagarden.net/wiki/Lilycove_City"
     },
     {
       "id": "magma-emblem",
@@ -660,7 +678,20 @@
       "label": "Complete the Hoenn Pok\u00e9dex",
       "q": "Did Birch offer you a Johto starter for completing the Hoenn Pok\u00e9dex?",
       "chap": 13,
-      "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_20"
+      "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_20",
+      "pick": {
+        "options": [
+          152,
+          155,
+          158
+        ],
+        "names": [
+          "Chikorita",
+          "Cyndaquil",
+          "Totodile"
+        ],
+        "tag": "Your Johto starter"
+      }
     },
     {
       "id": "tv-red",
@@ -686,9 +717,9 @@
     {
       "id": "sudowoodo",
       "label": "Clear Sudowoodo at the Battle Frontier",
-      "q": "Did you use the Wailmer Pail and catch or defeat Sudowoodo?",
+      "q": "Is Sudowoodo out of the way at the Battle Frontier?",
       "chap": 13,
-      "src": "https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_Emerald/Part_21"
+      "src": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/maps/BattleFrontier_OutsideEast/scripts.inc#L127-L140"
     },
     {
       "id": "eon-ticket",
@@ -1051,5 +1082,194 @@
     "292": {
       "evo": "Lv 20 + evolve Nincada with an empty party slot"
     }
-  }
+  },
+  "drop_rows": [
+    {
+      "place": "New Mauville",
+      "n": 101,
+      "m": "static",
+      "exact": true,
+      "src": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/maps/NewMauville_Inside/scripts.inc#L173-L245",
+      "quote": "setwildbattle SPECIES_VOLTORB, 25"
+    }
+  ],
+  "area_conditions": {
+    "Shoal Cave B1F": [
+      "low-tide"
+    ],
+    "Shoal Cave B2F": [
+      "low-tide"
+    ],
+    "Shoal Cave B3F": [
+      "low-tide"
+    ],
+    "Shoal Cave Low Tide": [
+      "low-tide"
+    ],
+    "Shoal Cave High Tide": [
+      "high-tide"
+    ],
+    "Mirage Tower": [
+      "tower-standing"
+    ],
+    "Sootopolis City": [
+      "sootopolis-calm"
+    ]
+  },
+  "extra_encounters": [
+    {
+      "n": 42,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Meteor Falls Steven\u2019s cave",
+      "method": "walk",
+      "lo": 33,
+      "hi": 40,
+      "chance": 65,
+      "conditions": [],
+      "needs": [
+        "surf",
+        "waterfall"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/data/wild_encounters.json#L11385-L11452",
+      "quote": "MAP_METEOR_FALLS_STEVENS_CAVE"
+    },
+    {
+      "n": 338,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Meteor Falls Steven\u2019s cave",
+      "method": "walk",
+      "lo": 33,
+      "hi": 39,
+      "chance": 35,
+      "conditions": [],
+      "needs": [
+        "surf",
+        "waterfall"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/data/wild_encounters.json#L11385-L11452",
+      "quote": "MAP_METEOR_FALLS_STEVENS_CAVE"
+    },
+    {
+      "n": 352,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 120",
+      "method": "steven-scope",
+      "lo": 30,
+      "hi": 30,
+      "chance": 100,
+      "conditions": [],
+      "needs": [],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/data/maps/Route120/scripts.inc#L182-L216",
+      "quote": "setwildbattle SPECIES_KECLEON, 30"
+    },
+    {
+      "n": 273,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 102",
+      "method": "walk",
+      "lo": 3,
+      "hi": 3,
+      "chance": 50,
+      "conditions": [
+        "tv-outbreak"
+      ],
+      "needs": [
+        "Elite Four"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/tv.c#L197-L229",
+      "quote": "MAP_NUM(MAP_ROUTE102)"
+    },
+    {
+      "n": 274,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 114",
+      "method": "walk",
+      "lo": 15,
+      "hi": 15,
+      "chance": 50,
+      "conditions": [
+        "tv-outbreak"
+      ],
+      "needs": [
+        "Elite Four"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/tv.c#L197-L229",
+      "quote": "MAP_NUM(MAP_ROUTE114)"
+    },
+    {
+      "n": 273,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 117",
+      "method": "walk",
+      "lo": 13,
+      "hi": 13,
+      "chance": 50,
+      "conditions": [
+        "tv-outbreak"
+      ],
+      "needs": [
+        "Elite Four"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/tv.c#L197-L229",
+      "quote": "MAP_NUM(MAP_ROUTE117)"
+    },
+    {
+      "n": 273,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 120",
+      "method": "walk",
+      "lo": 25,
+      "hi": 25,
+      "chance": 50,
+      "conditions": [
+        "tv-outbreak"
+      ],
+      "needs": [
+        "Elite Four"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/tv.c#L197-L229",
+      "quote": "MAP_NUM(MAP_ROUTE120)"
+    },
+    {
+      "n": 300,
+      "versions": [
+        "emerald"
+      ],
+      "area": "Hoenn Route 116",
+      "method": "walk",
+      "lo": 8,
+      "hi": 8,
+      "chance": 50,
+      "conditions": [
+        "tv-outbreak"
+      ],
+      "needs": [
+        "Elite Four"
+      ],
+      "src": "pret",
+      "url": "https://github.com/pret/pokeemerald/blob/731ad5bfd6e6f265508d0efcca0ba42f9dcf5881/src/tv.c#L197-L229",
+      "quote": "MAP_NUM(MAP_ROUTE116)"
+    }
+  ]
 }

@@ -56,6 +56,7 @@ export const METHOD: Record<string, [string, string | null]> = {
   flocks: ["Soaring flock", null],
   seaweed: ["Underwater", "dive"],
   "feebas-tile-fishing": ["Feebas fishing tiles", "old-rod"],
+  "steven-scope": ["Steven’s Devon Scope", null],
   "devon-scope": ["Devon Scope", null],
   "wailmer-pail": ["Wailmer Pail", "wailmer-pail"],
   "roaming-water": ["Roaming on water", "surf"],
@@ -148,6 +149,7 @@ const STORY: Record<string, string> = {
   "other-correct-password": "Primo's password egg",
   "radio-hoenn": "Hoenn Sound on the radio",
   "radio-sinnoh": "Sinnoh Sound on the radio",
+  "tv-outbreak": "During a TV outbreak",
   "swarm-yes": "Swarm only",
   "daily-outbreak": "Daily outbreak only (check gate bulletin boards)",
   "season-not-winter": "Spring, summer or autumn only",
@@ -476,10 +478,23 @@ export const store = {
 export const loaded = new Map<Pack, GameData>();
 export let PK: PokopiaData | null = null;
 
+// Older saves can have both answers checked. Event order records the last choice.
+export function reconcileChoices(run: Run) {
+  if (run.version !== "emerald") return;
+  const keepLast = (a: string, b: string) => {
+    if (!run.events.has(a) || !run.events.has(b)) return;
+    const events = [...run.events];
+    run.events.delete(events.indexOf(a) < events.indexOf(b) ? a : b);
+  };
+  keepLast("tv-red", "tv-blue");
+  if (!run.badges.has("Elite Four")) keepLast("root-fossil", "claw-fossil");
+}
+
 export function openRun(row: RunRow, data: GameData, state: string) {
   const v = verOf(row.version);
   ui.loadError = false;
   run = loadRun(row, state);
+  reconcileChoices(run);
   EVENTS = Object.fromEntries(data.events.map((e) => [e.id, e]));
   LATER = Object.fromEntries(
     data.events.map((e) => [
@@ -537,6 +552,19 @@ export const regionalCaught = () =>
 
 export const gameClock = (clock = R().clock) => gameNow(clock, Date.now(), ver().clockOffset);
 export const gameTime = () => encounterTime(gameClock().hour, P().morningFrom, P().nightFrom);
+export const TIDE: Record<string, string> = { "low-tide": "Low tide", "high-tide": "High tide" };
+let deviceTide: { minute: number; tz?: string; offset?: number; value: string } | undefined;
+export function shoalTide() {
+  const clock = R().clock, offset = ver().clockOffset;
+  const now = Date.now(), minute = Math.floor(now / 60000);
+  // Manual clocks tick relative to the time they were set, not the device minute.
+  if (clock.mode === "device" && deviceTide?.minute === minute &&
+      deviceTide.tz === clock.tz && deviceTide.offset === offset) return deviceTide.value;
+  const hour = gameNow(clock, now, offset).hour % 12;
+  const value = hour >= 3 && hour < 9 ? TIDE["low-tide"] : TIDE["high-tide"];
+  if (clock.mode === "device") deviceTide = { minute, tz: clock.tz, offset, value };
+  return value;
+}
 export const nowTime = () => (R().timeAuto ? gameTime() : R().time);
 export const isHere = (pl: string) =>
   pl === R().here || pl.startsWith(R().here + " ");
@@ -625,12 +653,20 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     !e4()
   )
     return { s: "later", why: "After the Elite Four" };
+  if (r.m === "steven-scope" && has("scope"))
+    return { s: "special", why: "Before receiving the Devon Scope" };
+  if (r.cond.includes("tower-standing") && (has("root-fossil") || has("claw-fossil")))
+    return { s: "special", why: "Mirage Tower has collapsed" };
+  if (r.cond.includes("sootopolis-calm") && has("seafloor") && !has("rayquaza") && !e4())
+    return { s: "later", why: needText("rayquaza"), need: "rayquaza" };
+  const tide = r.cond.find(c => c === "low-tide" || c === "high-tide");
+  if (tide && shoalTide() !== TIDE[tide]) return { s: "wrongtime", why: TIDE[tide] + " only" };
   const area = r.place.startsWith("Safari Zone ") && r.place.slice(12);
   if (area && P().safari?.includes(area) && !run.safari.has(area))
     return { s: "later", why: `Place the ${area} area` };
   if (
     r.m === "gift" &&
-    r.place === P().start &&
+    r.place === (P().starterPlace ?? P().start) &&
     P().starters.some((n) => run.caught.has(n))
   ) {
     const caught = DEX.some((p) => p.rows.includes(r) && run.caught.has(p.n));
@@ -657,6 +693,7 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     .map((c) => c.slice(8));
   const special = r.cond.filter(
     (c) =>
+      c !== tide && c !== "tower-standing" && c !== "sootopolis-calm" &&
       !TIME[c] && !OK_COND[c] && !coinLabel(c) && !c.startsWith("weekday-"),
   );
   if (special.length)

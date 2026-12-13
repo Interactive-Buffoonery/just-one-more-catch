@@ -31,6 +31,8 @@ export type Pack = {
   regional: number;
   national: number;
   start: string;
+  starterPlace?: string;
+  tidePlace?: string;
   starters: number[];
   badges: string[][];
   // what follows a badge name in the UI: "Zephyr Badge", "Normalium Z"
@@ -259,7 +261,9 @@ const EMERALD: Pack = {
   region: "Hoenn",
   regional: 202,
   national: 386,
-  start: "Route 101",
+  start: "Littleroot Town",
+  starterPlace: "Route 101",
+  tidePlace: "Shoal Cave",
   starters: [252, 255, 258],
   badges: EMERALD_BADGES,
   kit: [

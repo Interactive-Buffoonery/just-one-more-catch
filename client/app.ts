@@ -24,7 +24,10 @@ import {
   forced,
   loaded,
   nowTime,
+  reconcileChoices,
+  shoalTide,
   openRun,
+  P,
   PALETTE,
   R,
   run,
@@ -319,6 +322,16 @@ function nudgeGuest(t: HTMLElement) {
     observeGuestCard();
   }
 }
+const shortLandscape = () => matchMedia("(orientation: landscape) and (max-height: 600px)").matches;
+function rememberJourney() {
+  if (!journeyPosition || !shortLandscape()) return;
+  try {
+    sessionStorage.setItem(journeyPosition, String(scrollY));
+  } catch {
+    // Storage is optional in private browsing.
+  }
+}
+
 function tabFromUrl() {
   if (IMPORT_PATH.test(location.pathname)) return "import";
   const path = Object.keys(PATHS).find((t) => PATHS[t] === location.pathname);
@@ -373,6 +386,12 @@ function render() {
       (ui.devices === undefined && !ui.devicesError))
   )
     void loadDevices();
+  const position = !loading && ui.tab === "journey" && run && !ui.loadError
+    ? JSON.stringify(["jomc.journey", run.id, run.here, run.journeyFocus])
+    : "";
+  const enteringJourney = position && position !== journeyPosition;
+  if (position !== journeyPosition) rememberJourney();
+  journeyPosition = position;
   shownTab = ui.tab;
   const leftImport = !onImport && saveImport.isOpen && importPage.contains(document.activeElement);
   const leftRefresh = leftImport && saveImport.refreshing;
@@ -430,8 +449,18 @@ function render() {
       root.querySelector(`[data-k="${k}"]`) ||
       (root.querySelector("[data-undo]") as any)
     )?.focus();
+  if (enteringJourney && shortLandscape()) {
+    let top = 0;
+    try {
+      top = Number(sessionStorage.getItem(position)) || 0;
+    } catch {
+      // Start at the top when storage is unavailable.
+    }
+    scrollTo(0, top);
+  }
 }
 
+let journeyPosition = "";
 let updateAvailable = false;
 function renderToast() {
   $("#toast").innerHTML = ui.undo
@@ -750,7 +779,8 @@ async function onClick(e: MouseEvent) {
     ui.tab = d.tab;
     ui.undo = null;
     render();
-    d.sec ? root.querySelector("#" + d.sec)?.scrollIntoView() : scrollTo(0, 0);
+    if (d.sec) root.querySelector("#" + d.sec)?.scrollIntoView();
+    else if (d.tab !== "journey" || !shortLandscape()) scrollTo(0, 0);
     return;
   }
   if (d.close) {
@@ -1190,13 +1220,16 @@ async function onClick(e: MouseEvent) {
   } else if (d.event) {
     if (forced(d.event)) return;
     eventDone(d.event) ? untick(d.event) : r.events.add(d.event);
+    reconcileChoices(r);
   } else if (d.yes || d.snooze || d.unsnooze) {
     // A double tap would otherwise answer the next question unread.
     if (performance.now() - (ui.askedAt || 0) < 600) return;
     ui.askedAt = performance.now();
     const e = EVENTS[d.yes || d.snooze || ""];
-    if (d.yes) r.events.add(d.yes);
-    else if (d.snooze) ui.snooze.add(d.snooze);
+    if (d.yes) {
+      r.events.add(d.yes);
+      reconcileChoices(r);
+    } else if (d.snooze) ui.snooze.add(d.snooze);
     else ui.snooze.clear();
     render();
     (
@@ -1233,6 +1266,7 @@ async function onClick(e: MouseEvent) {
     return;
   } else if (d.badge) {
     r.badges.has(d.badge) ? r.badges.delete(d.badge) : r.badges.add(d.badge);
+    reconcileChoices(r);
   } else if (d.safari) {
     r.safari.has(d.safari) ? r.safari.delete(d.safari) : r.safari.add(d.safari);
   } else if (d.kit) {
@@ -1401,6 +1435,7 @@ export function mount(el: HTMLElement, b: Bridge) {
       scrollTo(0, 0);
     },
   });
+  addEventListener("pagehide", rememberJourney);
   addEventListener("beforeunload", (event) => {
     if (ui.recovery && dirty()) {
       event.preventDefault();
@@ -1577,7 +1612,7 @@ export function mount(el: HTMLElement, b: Bridge) {
   $("#sheet").addEventListener("close", () => {
     if (!$("#sheet").open) finishSheet();
   });
-  const timeKey = () => (run ? `${nowTime()} ${gameNow(R().clock).day}` : "");
+  const timeKey = () => (run ? `${P().tidePlace ? shoalTide() : nowTime()} ${gameNow(R().clock).day}` : "");
   let shownTime = timeKey();
   const refreshTime = () => {
     if (
