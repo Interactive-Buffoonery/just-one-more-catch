@@ -27,6 +27,7 @@ import {
   reconcileChoices,
   shoalTide,
   openRun,
+  P,
   PALETTE,
   R,
   run,
@@ -1611,7 +1612,7 @@ export function mount(el: HTMLElement, b: Bridge) {
   $("#sheet").addEventListener("close", () => {
     if (!$("#sheet").open) finishSheet();
   });
-  const timeKey = () => (run ? `${run.version === "emerald" ? shoalTide() : nowTime()} ${gameNow(R().clock).day}` : "");
+  const timeKey = () => (run ? `${P().tidePlace ? shoalTide() : nowTime()} ${gameNow(R().clock).day}` : "");
   let shownTime = timeKey();
   const refreshTime = () => {
     if (

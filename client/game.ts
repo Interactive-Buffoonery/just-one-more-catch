@@ -552,9 +552,18 @@ export const regionalCaught = () =>
 
 export const gameClock = (clock = R().clock) => gameNow(clock, Date.now(), ver().clockOffset);
 export const gameTime = () => encounterTime(gameClock().hour, P().morningFrom, P().nightFrom);
+export const TIDE: Record<string, string> = { "low-tide": "Low tide", "high-tide": "High tide" };
+let deviceTide: { minute: number; tz?: string; offset?: number; value: string } | undefined;
 export function shoalTide() {
-  const hour = gameClock().hour % 12;
-  return hour >= 3 && hour < 9 ? "Low tide" : "High tide";
+  const clock = R().clock, offset = ver().clockOffset;
+  const now = Date.now(), minute = Math.floor(now / 60000);
+  // Manual clocks tick relative to the time they were set, not the device minute.
+  if (clock.mode === "device" && deviceTide?.minute === minute &&
+      deviceTide.tz === clock.tz && deviceTide.offset === offset) return deviceTide.value;
+  const hour = gameNow(clock, now, offset).hour % 12;
+  const value = hour >= 3 && hour < 9 ? TIDE["low-tide"] : TIDE["high-tide"];
+  if (clock.mode === "device") deviceTide = { minute, tz: clock.tz, offset, value };
+  return value;
 }
 export const nowTime = () => (R().timeAuto ? gameTime() : R().time);
 export const isHere = (pl: string) =>
@@ -650,8 +659,8 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     return { s: "special", why: "Mirage Tower has collapsed" };
   if (r.cond.includes("sootopolis-calm") && has("seafloor") && !has("rayquaza") && !e4())
     return { s: "later", why: needText("rayquaza"), need: "rayquaza" };
-  const tide = r.cond.includes("low-tide") ? "Low tide" : r.cond.includes("high-tide") ? "High tide" : null;
-  if (tide && shoalTide() !== tide) return { s: "wrongtime", why: tide + " only" };
+  const tide = r.cond.find(c => TIDE[c]);
+  if (tide && shoalTide() !== TIDE[tide]) return { s: "wrongtime", why: TIDE[tide] + " only" };
   const area = r.place.startsWith("Safari Zone ") && r.place.slice(12);
   if (area && P().safari?.includes(area) && !run.safari.has(area))
     return { s: "later", why: `Place the ${area} area` };
@@ -684,7 +693,7 @@ export function rowStatus(r: Row): { s: string; why?: string; need?: string; kin
     .map((c) => c.slice(8));
   const special = r.cond.filter(
     (c) =>
-      !["tower-standing", "sootopolis-calm", "low-tide", "high-tide"].includes(c) &&
+      !TIDE[c] && c !== "tower-standing" && c !== "sootopolis-calm" &&
       !TIME[c] && !OK_COND[c] && !coinLabel(c) && !c.startsWith("weekday-"),
   );
   if (special.length)

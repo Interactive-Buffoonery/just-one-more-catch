@@ -66,8 +66,8 @@ export function fillClock(mode: string) {
     zones: string[] = (Intl as any).supportedValuesOf?.("timeZone") ?? [];
   if (c.tz && !zones.includes(c.tz)) zones.unshift(c.tz);
   $("#sheetbody").innerHTML = `<h2 id="sheet-title">${ver().name}'s clock</h2>
-    <div class="card" style="margin-top:12px;text-align:center;background:var(--bg)"><div class="small muted">Your game right now</div><div class="big-time">${g.hour % 12 || 12}:${two(g.minute)} ${g.hour < 12 ? "AM" : "PM"}</div><div style="font-weight:700">${cap(DAYS[g.day])} · ${R().version === "emerald" ? shoalTide() : `<span class="tag time">${cap(gameTime())}</span> <span class="small muted">night at ${(P().nightFrom as number) - 12} PM</span>`}</div></div>
-    ${R().version === "emerald" ? `<p class="small muted">Shoal Cave’s tide is set when you enter. Low tide runs from 3 to 9 AM and 3 to 9 PM.</p>` : `
+    <div class="card" style="margin-top:12px;text-align:center;background:var(--bg)"><div class="small muted">Your game right now</div><div class="big-time">${g.hour % 12 || 12}:${two(g.minute)} ${g.hour < 12 ? "AM" : "PM"}</div><div style="font-weight:700">${cap(DAYS[g.day])} · ${P().tidePlace ? shoalTide() : `<span class="tag time">${cap(gameTime())}</span> <span class="small muted">night at ${(P().nightFrom as number) - 12} PM</span>`}</div></div>
+    ${P().tidePlace ? `<p class="small muted">Shoal Cave’s tide is set when you enter. Low tide runs from 3 to 9 AM and 3 to 9 PM.</p>` : `
     <div class="small muted" style="margin:16px 0 6px;font-weight:700">Show Pokémon for</div>
     <div class="seg3 wide" role="group" aria-label="Show Pokémon for this time of day"><button data-time="auto" aria-pressed="${R().timeAuto}">Auto (${cap(gameTime())})</button>${["morning", "day", "night"].map((x) => `<button data-time="${x}" aria-pressed="${!R().timeAuto && R().time === x}">${cap(x)}</button>`).join("")}</div>`}
     <div class="small muted" style="margin:16px 0 6px;font-weight:700">How your game keeps time</div>
@@ -165,21 +165,23 @@ const ITEMS = (k: string) =>
 const count = (got: number, of: number) =>
   `<span><b>${got}</b> <span class="muted">/ ${of}</span></span>`;
 
-function starterChoices(all: ReturnType<typeof spots>) {
+function withStarterChoices(all: ReturnType<typeof spots>) {
+  const unchanged = { all, starters: "" };
   const { start, starterPlace, starters } = P();
-  if (!starterPlace || ![start, starterPlace].includes(R().here) || starters.some(n => R().caught.has(n))) return "";
+  if (!starterPlace || ![start, starterPlace].includes(R().here) || starters.some(n => R().caught.has(n))) return unchanged;
   const area = all[starterPlace];
-  if (!area) return "";
+  if (!area) return unchanged;
   const choices = area.once.filter(({ p }) => starters.includes(p.n));
-  if (!choices.length) return "";
-  area.once = area.once.filter(({ p }) => !starters.includes(p.n));
-  return `<section aria-labelledby="starter-h">
+  if (!choices.length) return unchanged;
+  const once = area.once.filter(({ p }) => !starters.includes(p.n));
+  const picker = `<section aria-labelledby="starter-h">
     <div class="sec-h"><h2 class="lg" id="starter-h">Choose your starter · ${esc(starterPlace)}</h2></div>
     <div class="card">${choices.map(({ p }) => `
       <div class="spot wild">${mon(p)}<span class="pn grow">${p.name}</span>
         <button class="got-btn" data-toggle="${p.n}" data-k="t${p.n}" aria-label="Choose ${p.name}">Choose</button>
       </div>`).join("")}</div>
   </section>`;
+  return { all: { ...all, [starterPlace]: { ...area, once } }, starters: picker };
 }
 
 export function Journey() {
@@ -188,8 +190,8 @@ export function Journey() {
     cur = currentChap(),
     wide = matchMedia("(min-width:960px)").matches;
   const hide = r.hidden,
-    all = spots(),
-    starters = starterChoices(all),
+    tidePlace = P().tidePlace,
+    { all, starters } = withStarterChoices(spots()),
     curS = chapterSpots(all, cur, () => true);
   const evolve = DEX.filter(
     (p) =>
@@ -219,7 +221,7 @@ export function Journey() {
     </div>
     <div class="where-tools">
       ${journeyHuntButton()}
-      ${r.version === "emerald" && isHere("Shoal Cave") ? `<button class="quietbtn" data-clock="1" data-k="clock" aria-label="Shoal Cave: ${shoalTide()}. Change game clock">${CLOCK_ICON}<b>${shoalTide()}</b></button>` : P().nightFrom ? `<button class="quietbtn" data-clock="1" data-k="clock" aria-label="Game clock: ${cap(nowTime())}, ${cap(DAYS[gameClock(r.clock).day])}. Change">${CLOCK_ICON}<b>${cap(nowTime())}</b> · ${cap(DAYS[gameClock(r.clock).day]).slice(0, 3)}</button>` : ""}
+      ${tidePlace && isHere(tidePlace) ? `<button class="quietbtn" data-clock="1" data-k="clock" aria-label="Shoal Cave: ${shoalTide()}. Change game clock">${CLOCK_ICON}<b>${shoalTide()}</b></button>` : P().nightFrom ? `<button class="quietbtn" data-clock="1" data-k="clock" aria-label="Game clock: ${cap(nowTime())}, ${cap(DAYS[gameClock(r.clock).day])}. Change">${CLOCK_ICON}<b>${cap(nowTime())}</b> · ${cap(DAYS[gameClock(r.clock).day]).slice(0, 3)}</button>` : ""}
       <button class="quietbtn" data-journal="${r.id}" data-k="journal">${JOURNAL_ICON}Journal</button>
       <button class="quietbtn" data-custom="1" data-k="custom">${SLIDERS_ICON}Customize</button>${shareButton(r.id, ver().name)}
     </div>
