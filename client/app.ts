@@ -24,6 +24,8 @@ import {
   forced,
   loaded,
   nowTime,
+  reconcileChoices,
+  shoalTide,
   openRun,
   PALETTE,
   R,
@@ -1190,13 +1192,16 @@ async function onClick(e: MouseEvent) {
   } else if (d.event) {
     if (forced(d.event)) return;
     eventDone(d.event) ? untick(d.event) : r.events.add(d.event);
+    reconcileChoices(r);
   } else if (d.yes || d.snooze || d.unsnooze) {
     // A double tap would otherwise answer the next question unread.
     if (performance.now() - (ui.askedAt || 0) < 600) return;
     ui.askedAt = performance.now();
     const e = EVENTS[d.yes || d.snooze || ""];
-    if (d.yes) r.events.add(d.yes);
-    else if (d.snooze) ui.snooze.add(d.snooze);
+    if (d.yes) {
+      r.events.add(d.yes);
+      reconcileChoices(r);
+    } else if (d.snooze) ui.snooze.add(d.snooze);
     else ui.snooze.clear();
     render();
     (
@@ -1233,6 +1238,7 @@ async function onClick(e: MouseEvent) {
     return;
   } else if (d.badge) {
     r.badges.has(d.badge) ? r.badges.delete(d.badge) : r.badges.add(d.badge);
+    reconcileChoices(r);
   } else if (d.safari) {
     r.safari.has(d.safari) ? r.safari.delete(d.safari) : r.safari.add(d.safari);
   } else if (d.kit) {
@@ -1577,7 +1583,7 @@ export function mount(el: HTMLElement, b: Bridge) {
   $("#sheet").addEventListener("close", () => {
     if (!$("#sheet").open) finishSheet();
   });
-  const timeKey = () => (run ? `${nowTime()} ${gameNow(R().clock).day}` : "");
+  const timeKey = () => (run ? `${run.version === "emerald" ? shoalTide() : nowTime()} ${gameNow(R().clock).day}` : "");
   let shownTime = timeKey();
   const refreshTime = () => {
     if (

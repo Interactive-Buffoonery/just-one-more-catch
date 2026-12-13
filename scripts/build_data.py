@@ -53,7 +53,8 @@ if GAME.get("bulbapedia_gap_fill"):
 # Retire a sourced supplement when PokeAPI supplies its conditional table.
 if GAME.get("extra_encounters") and not GAME.get("bulbapedia_gap_fill"):
     covered = set()
-    for filename in os.listdir(CACHE):
+    outbreaks = any("daily-outbreak" in r["conditions"] for r in GAME["extra_encounters"])
+    for filename in os.listdir(CACHE) if outbreaks else []:
         if not re.fullmatch(r"pokemon_\d+_encounters.json", filename):
             continue
         for area in cached(filename[:-5]):
@@ -65,13 +66,14 @@ if GAME.get("extra_encounters") and not GAME.get("bulbapedia_gap_fill"):
                         covered.add((version["version"]["name"], nice(area["location_area"]["name"]), detail["method"]["name"]))
     for row in GAME["extra_encounters"]:
         assert row["src"] and row["url"] and row["quote"], "Supplement needs provenance"
-        assert "daily-outbreak" in row["conditions"], "Only outbreak supplements are supported"
+        outbreak = "daily-outbreak" in row["conditions"]
+        assert outbreak or row["src"] == "pret", "Expected an outbreak or decompilation source"
         detail = {"method": {"name": row["method"]}, "min_level": row["lo"], "max_level": row["hi"],
                   "chance": row["chance"], "condition_values": [{"name": c} for c in row["conditions"]],
                   "needs": row["needs"], "src": row["src"], "url": row["url"]}
         SUPPLEMENT.setdefault(row["n"], []).append({"area_name": row["area"],
             "version_details": [{"version": {"name": v}, "encounter_details": [detail]}
-                for v in row["versions"] if (v, row["area"], row["method"]) not in covered]})
+                for v in row["versions"] if not outbreak or (v, row["area"], row["method"]) not in covered]})
 
 
 def pretty(s):
@@ -358,10 +360,10 @@ if __name__ == "__main__":
     for e in events:
         if "pick" in e:
             options = e["pick"]["options"]
-            assert len(options) == 2 and len(set(options)) == 2, f"{e['id']}: pick needs two distinct options"
+            assert len(options) in (2, 3) and len(set(options)) == len(options), f"{e['id']}: pick needs two or three distinct options"
             assert all(any(p["n"] == n for p in dex) for n in options), f"{e['id']}: unknown pick species"
             assert e["pick"]["tag"], f"{e['id']}: pick needs a tag"
-            assert len(e["pick"].get("names", [])) == 2, f"{e['id']}: pick needs two names"
+            assert len(e["pick"].get("names", [])) == len(options), f"{e['id']}: pick needs a name per option"
         if "catch" in e:
             assert any(p["n"] == e["catch"] and any(r["chap"] == e["chap"] for r in p["rows"]) for p in dex), f"{e['id']}: catch needs a row in its chapter"
         assert re.fullmatch(r"[a-z][a-z0-9-]*", e["id"]), f"event id must be a lowercase slug: {e['id']}"
