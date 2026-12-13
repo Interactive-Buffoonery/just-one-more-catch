@@ -345,6 +345,8 @@ function focusLayout(html: string) {
   const share = items.querySelector('[data-act="share"]');
   if (share) share.insertAdjacentText("beforeend", "Share");
   tools.append(menu);
+  const guest = get(".gline");
+  if (guest) tools.prepend(guest);
   const around = get(".s-around");
   if (story) {
     const next = CHAPTERS.findIndex((_, i) => inJourney(i) && !unlocked(i));
@@ -352,7 +354,16 @@ function focusLayout(html: string) {
       const need = chapterNeeds(next).find((k) => !has(k));
       if (need) {
         const badge = P().badges.some(([id]) => id === need);
-        get(".colside")!.insertAdjacentHTML("afterbegin", `<section class="card ask gate" aria-labelledby="gate-h"><div class="ask-k">Opens chapter ${next + 1}</div><h2 id="gate-h">${badge ? `<img src="${badgeIcon(need)}" alt="">` : ""}${needLabel(need)}</h2><p class="small muted">${CHAPTERS[next].title} · ${uniq(chapterGroups(next))} to catch</p><button class="app-primary" ${badge ? `data-badge="${need}"` : EVENTS[need] ? `data-event="${need}"` : `data-custom="1"`}>Got it</button></section>`);
+        const chapter = get(`.chap[data-chap="${currentChap()}"]`);
+        const step = get(`#ev-${CSS.escape(need)}`);
+        let action = badge ? `data-badge="${need}"` : EVENTS[need] ? `data-event="${need}"` : 'data-custom="1"';
+        if (chapter && step && !EVENTS[need]?.pick) {
+          action += ` id="ev-${need}" data-k="ev-${need}"`;
+          const group = step.parentElement!;
+          step.remove();
+          if (!group.childElementCount) group.remove();
+        }
+        chapter?.querySelector("summary")?.insertAdjacentHTML("afterend", `<section class="ask gate" aria-labelledby="gate-h"><div class="ask-k">Opens chapter ${next + 1}</div><h2 id="gate-h">${badge ? `<img src="${badgeIcon(need)}" alt="">` : ""}${needLabel(need)}</h2><p class="small muted">${CHAPTERS[next].title} · ${uniq(chapterGroups(next))} to catch</p><button class="app-primary" ${action}>Got it</button></section>`);
       }
     }
     const chapters = root.querySelectorAll<HTMLDetailsElement>(".chap");

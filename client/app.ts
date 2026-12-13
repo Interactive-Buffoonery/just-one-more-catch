@@ -321,6 +321,16 @@ function nudgeGuest(t: HTMLElement) {
     observeGuestCard();
   }
 }
+const shortLandscape = () => matchMedia("(orientation: landscape) and (max-height: 600px)").matches;
+function rememberJourney() {
+  if (!journeyPosition || !shortLandscape()) return;
+  try {
+    sessionStorage.setItem(journeyPosition, String(scrollY));
+  } catch {
+    // Storage is optional in private browsing.
+  }
+}
+
 function tabFromUrl() {
   if (IMPORT_PATH.test(location.pathname)) return "import";
   const path = Object.keys(PATHS).find((t) => PATHS[t] === location.pathname);
@@ -375,6 +385,12 @@ function render() {
       (ui.devices === undefined && !ui.devicesError))
   )
     void loadDevices();
+  const position = !loading && ui.tab === "journey" && run && !ui.loadError
+    ? JSON.stringify(["jomc.journey", run.id, run.here, run.journeyFocus])
+    : "";
+  const enteringJourney = position && position !== journeyPosition;
+  if (position !== journeyPosition) rememberJourney();
+  journeyPosition = position;
   shownTab = ui.tab;
   const leftImport = !onImport && saveImport.isOpen && importPage.contains(document.activeElement);
   const leftRefresh = leftImport && saveImport.refreshing;
@@ -432,8 +448,18 @@ function render() {
       root.querySelector(`[data-k="${k}"]`) ||
       (root.querySelector("[data-undo]") as any)
     )?.focus();
+  if (enteringJourney && shortLandscape()) {
+    let top = 0;
+    try {
+      top = Number(sessionStorage.getItem(position)) || 0;
+    } catch {
+      // Start at the top when storage is unavailable.
+    }
+    scrollTo(0, top);
+  }
 }
 
+let journeyPosition = "";
 let updateAvailable = false;
 function renderToast() {
   $("#toast").innerHTML = ui.undo
@@ -752,7 +778,8 @@ async function onClick(e: MouseEvent) {
     ui.tab = d.tab;
     ui.undo = null;
     render();
-    d.sec ? root.querySelector("#" + d.sec)?.scrollIntoView() : scrollTo(0, 0);
+    if (d.sec) root.querySelector("#" + d.sec)?.scrollIntoView();
+    else if (d.tab !== "journey" || !shortLandscape()) scrollTo(0, 0);
     return;
   }
   if (d.close) {
@@ -1407,6 +1434,7 @@ export function mount(el: HTMLElement, b: Bridge) {
       scrollTo(0, 0);
     },
   });
+  addEventListener("pagehide", rememberJourney);
   addEventListener("beforeunload", (event) => {
     if (ui.recovery && dirty()) {
       event.preventDefault();
