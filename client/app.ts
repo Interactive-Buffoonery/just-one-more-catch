@@ -12,6 +12,7 @@ import { mergeCaughtState, randomId, type SaveLink } from "../shared/save-import
 import { $, announce, esc, root, setRoot } from "./dom";
 import { caughtCsv, fetchStates, jsonParts, playthroughCsv, saveFile } from "./export";
 import {
+  badgeName,
   bridge,
   byN,
   hasGenders,
@@ -23,6 +24,7 @@ import {
   EVENTS,
   forced,
   loaded,
+  needLabel,
   nowTime,
   reconcileChoices,
   shoalTide,
@@ -35,6 +37,7 @@ import {
   setBridge,
   store,
   ui,
+  unlocked,
   ver,
   verOf,
   ymd,
@@ -464,7 +467,7 @@ let journeyPosition = "";
 let updateAvailable = false;
 function renderToast() {
   $("#toast").innerHTML = ui.undo
-    ? `<div class="toast"><span id="toast-msg">${ui.undo.msg}</span>${ui.undo.restore || ui.undo.n ? `<button data-undo="1" data-k="toast-undo" aria-describedby="toast-msg">Undo</button>` : ""}</div>`
+    ? `<div class="toast"><span id="toast-msg">${ui.undo.msg}</span>${ui.undo.restore || ui.undo.set || ui.undo.n ? `<button data-undo="1" data-k="toast-undo" aria-describedby="toast-msg">Undo</button>` : ""}</div>`
     : updateAvailable
       ? `<div class="toast"><span id="toast-msg">A new version is out!</span><button data-reload="1" data-k="toast-reload" aria-describedby="toast-msg">Reload</button></div>`
       : "";
@@ -1021,6 +1024,12 @@ async function onClick(e: MouseEvent) {
     render();
     return;
   }
+  if (d.gate !== undefined) {
+    // A double tap would otherwise mark the next requirement unread.
+    const now = performance.now();
+    if (now - (ui.askedAt ?? -Infinity) < 600) return;
+    ui.askedAt = now;
+  }
   if (d.custom) {
     openSheet({ kind: "custom", k: "custom" });
     return;
@@ -1217,6 +1226,23 @@ async function onClick(e: MouseEvent) {
       r.events.add(`pick:${d.pick}:${n}`);
       r.events.add(d.pick);
     }
+  } else if (d.gate !== undefined) {
+    const next = Number(d.gate);
+    const events = new Set(r.events), badges = new Set(r.badges);
+    if (d.badge) r.badges.add(d.badge);
+    else if (d.event) r.events.add(d.event);
+    reconcileChoices(r);
+    const msg = unlocked(next)
+      ? `Chapter ${next + 1} unlocked`
+      : d.badge ? `${badgeName(d.badge)} marked` : `${needLabel(d.event!)} done`;
+    ui.undo = { msg, set: () => {
+      r.events = events;
+      r.badges = badges;
+      reconcileChoices(r);
+    } };
+    announce(msg);
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideToast, 5000);
   } else if (d.event) {
     if (forced(d.event)) return;
     eventDone(d.event) ? untick(d.event) : r.events.add(d.event);

@@ -358,14 +358,15 @@ function focusLayout(html: string) {
         const badge = P().badges.some(([id]) => id === need);
         const chapter = get(`.chap[data-chap="${currentChap()}"]`);
         const step = get(`#ev-${CSS.escape(need)}`);
-        let action = badge ? `data-badge="${need}"` : EVENTS[need] ? `data-event="${need}"` : 'data-custom="1"';
+        const storyStep = !badge && !!EVENTS[need];
+        let action = badge ? `data-badge="${need}"` : storyStep ? `data-event="${need}"` : 'data-custom="1"';
         if (chapter && step && !EVENTS[need]?.pick) {
           action += ` id="ev-${need}" data-k="ev-${need}"`;
           const group = step.parentElement!;
           step.remove();
           if (!group.childElementCount) group.remove();
         }
-        chapter?.querySelector("summary")?.insertAdjacentHTML("afterend", `<section class="ask gate" aria-labelledby="gate-h"><div class="ask-k">Opens chapter ${next + 1}</div><h2 id="gate-h">${badge ? `<img src="${badgeIcon(need)}" alt="">` : ""}${needLabel(need)}</h2><p class="small muted">${CHAPTERS[next].title} · ${uniq(chapterGroups(next))} to catch</p><button class="app-primary" ${action}>Got it</button></section>`);
+        chapter?.querySelector("summary")?.insertAdjacentHTML("afterend", `<section class="ask gate" aria-labelledby="gate-h"><div class="ask-k">Opens chapter ${next + 1}</div><h2 id="gate-h">${badge ? `<img src="${badgeIcon(need)}" alt="">` : ""}${needLabel(need)}</h2><p class="small muted">${CHAPTERS[next].title} · ${uniq(chapterGroups(next))} to catch</p><button class="app-primary" data-gate="${next}" ${action}>${storyStep ? "Done" : "I have it"}</button></section>`);
       }
     }
     const chapters = root.querySelectorAll<HTMLDetailsElement>(".chap");
